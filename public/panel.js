@@ -45,6 +45,7 @@ function show(d) {
   $('#gMuhtar').textContent = (d.muhtar || 'boş') + (d.heyet.length ? ` · heyet: ${d.heyet.join(', ')}` : '');
   $('#gBeg').textContent = `${d.begeni} beğeni · sıradaki: ${d.kademe}`;
   $('#gSoru').textContent = d.bilmece ? `Bilmece: ${d.bilmece} (cevap: ${d.bilmeceCevap})` : d.oylama ? `Oylama: ${A.yollar.map((s, i) => `${s} ${d.oylama[i]}`).join(' · ')}` : '—';
+  $('#gHediye').innerHTML = d.hediyeAdlari && d.hediyeAdlari.length ? d.hediyeAdlari.map(esc).join('<br>') : 'Bu gece henüz gerçek hediye yok';
   $('#gGorev').textContent = d.gorev ? `${d.gorev.ad} · %${d.gorev.yuzde} · ${d.gorev.kalan} sn` : '—';
   $('#gAnons').textContent = d.anonsSes ? `Açık · ${d.anonsSes}` : 'Bu bilgisayarda Türkçe ses yok (Windows ayarlarından Türkçe konuşma paketi eklenebilir)';
   $('#gSure').textContent = d.sureCarpan < 1 ? `Kısaltılmış (×${d.sureCarpan})` : 'Normal';

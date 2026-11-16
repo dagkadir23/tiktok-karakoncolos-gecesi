@@ -492,7 +492,7 @@ function geceOzetiGonder() {
   ws.send(JSON.stringify({ type: 'geceOzet', data: {
     gece: G.gece, gun: G.gun, basla: new Date(st.bas).toISOString(), dk: +((Date.now() - st.bas) / 60000).toFixed(1),
     kisi: Object.keys(st.kisi).length, aktifMax: st.aktifMax, yorum: st.yorum, begeni: st.begeni, jeton: st.jeton, olduruldu: st.olduruldu,
-    evler: G.evler, muhtar: G.koltuk.muhtar ? G.oyuncular[G.koltuk.muhtar]?.ad : null, sureCarpan: G.sureCarpan, dalgalar } }));
+    evler: G.evler, hediyeAd: st.hediyeAd || {}, muhtar: G.koltuk.muhtar ? G.oyuncular[G.koltuk.muhtar]?.ad : null, sureCarpan: G.sureCarpan, dalgalar } }));
 }
 
 // ================= SAVUNMA =================
@@ -528,6 +528,20 @@ function savunmaGuncelle(dt) {
     V.atisAcc -= 1;
     const p = ak[V.atisSira++ % ak.length]; const h = onCanavar(); if (!h) break;
     atisYap(p, h, A.bekciAtes.hasar * carpan, 'tas');
+  }
+}
+function begeniOkGuncelle(dt) {
+  if (G.durum !== 'dalga' || !V.begeniOk) return;
+  const B = A.begeniOk; V.begeniOkT = (V.begeniOkT || 0) - dt;
+  if (V.begeniOkT > 0 || V.begeniOk < B.her) return;
+  const n = Math.floor(V.begeniOk / B.her); V.begeniOk -= n * B.her;
+  const gorsel = Math.min(n, Math.ceil(B.maxSn / 4)), carp = n / gorsel;   // çok beğenide görsel ok sınırlı, hasar korunur
+  V.begeniOkT = 0.25;
+  for (let i = 0; i < gorsel; i++) {
+    const h = onCanavar(); if (!h) break;
+    const sure = S3.atis(S3.ocakPos(), h.id, 'begeni'), ust = S3.canavarUst(h.id);
+    const hh = hasarVer(h, B.hasar * carp, null, 'begeni');
+    if (ust && hh > 0 && Math.random() < 0.25) sayiEkle(ust, hh, null, 'bekci', sure);
   }
 }
 function birimGuncelle(dt) {
@@ -782,7 +796,7 @@ function guncelle(dt) {
   if (G.durum === 'toplanma') {
     if (Object.values(G.oyuncular).some(katilmis)) { G.geriSayim -= dt; if (G.geriSayim <= 0) dalgaBaslat(0); }
   } else if (G.durum === 'dalga') {
-    dalgaGuncelle(dt); canavarGuncelle(dt); savunmaGuncelle(dt); birimGuncelle(dt);
+    dalgaGuncelle(dt); canavarGuncelle(dt); savunmaGuncelle(dt); begeniOkGuncelle(dt); birimGuncelle(dt);
   } else if (G.durum === 'mola') {
     birimGuncelle(dt);
     if (G.durumT >= (G.molaSure || A.molaSure) && !G.bilmece && !G.oylama) dalgaBaslat(G.dalga + 1);
@@ -864,13 +878,21 @@ function olay(e) {
     if (G.gorev && G.gorev.tur === 'begeni') G.gorev.puan += say;
     kurtarmaKatki(say);
     begeniKontrol();
+    // beğeni = ocaktan ateş oku (beğeniyle oynayan izleyici de canavar devirir)
+    if (G.durum === 'dalga') { V.begeniOk = (V.begeniOk || 0) + say; }
+    // KATIL yazmadan çok beğenen kendiliğinden çite çıkar
+    l.begeniSay = (l.begeniSay || 0) + say;
+    if (!katilmis(p) && l.begeniSay >= A.begeniKatil && G.durum !== 'safak') { p = katil(u); bildir(`${kisalt(p.ad, 16)} beğenileriyle çite çıktı`, C.ates, 3); }
     if (katilmis(p)) { p.son = now(); const xp = dakikaPencere(l.xpBegeni, say * A.xp.begeni, A.xp.begeniDkMax); if (xp) xpVer(p, xp); }
   } else if (e.kind === 'gift') {
     if (!katilmis(p)) p = katil(u);
     p.son = now();
     const tek = e.diamonds || 1, adet = clamp(e.count || 1, 1, A.hediyeKatMax), jeton = tek * adet;
     const h = hediyeSeviye(tek, e.giftName), lvl = A.hediyeler.indexOf(h);
-    if (e.giftName) { V.gorulenHediye = V.gorulenHediye || {}; V.gorulenHediye[sade(e.giftName)] = { img: e.giftImage || '', coin: tek }; }
+    if (e.giftName) {
+      V.gorulenHediye = V.gorulenHediye || {}; V.gorulenHediye[sade(e.giftName)] = { img: e.giftImage || '', coin: tek };
+      if (!e.sim) { const ha = G.stat.hediyeAd = G.stat.hediyeAd || {}; const k = ha[e.giftName] = ha[e.giftName] || { n: 0, coin: tek, etki: h.ad }; k.n += adet; k.etki = h.ad; }
+    }
     istat(p, 'jeton', jeton); defter(p).jeton += jeton;
     kurtarmaKatki(jeton * A.kayip.jetonDeger);
     xpVer(p, jeton * A.xp.hediyeJeton);
@@ -1742,6 +1764,7 @@ function durumGonder() {
     ilk5: Object.values(O).filter(katilmis).sort((a, b2) => (b2.sxp || 0) - (a.sxp || 0)).slice(0, 5).map(p => ({ ad: p.ad, xp: Math.round(p.sxp || 0), rutbe: rutbeAdi(p) })),
     anonsSes: ses.trSes() ? ses.trSes().name : null, sureCarpan: G.sureCarpan, begeni: G.begeniToplam, kademe: begeniKademe().ad,
     bilmece: G.bilmece ? A.bilmeceler[G.bilmece.i].s : null, bilmeceCevap: G.bilmece ? A.bilmeceler[G.bilmece.i].c[0] : null,
+    hediyeAdlari: Object.entries((G.stat && G.stat.hediyeAd) || {}).map(([ad, k]) => `${ad} (${k.coin} jeton) ×${k.n} → ${k.etki}`).slice(0, 12),
     oylama: G.oylama ? G.oylama.oy : null, gorev: G.gorev ? { ad: G.gorev.ad, yuzde: Math.round(G.gorev.puan / G.gorev.hedef * 100), kalan: Math.round(G.gorev.kalan) } : null }));
 }
 function baglan() {

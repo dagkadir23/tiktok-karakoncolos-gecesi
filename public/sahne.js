@@ -44,6 +44,7 @@ const MERMI = (() => {
     yorum: tur('#fff6d8', '#ffd060', 1.9, 1.45),
     ok: tur('#ffc070', '#ff8a30', 1.5, 1.9),
     muhtar: tur('#fff4b0', '#ffd040', 1.7, 1.7),
+    begeni: tur('#ffd890', '#ff6a20', 1.2, 1.15),
     kartopu: { top: new THREE.MeshStandardMaterial({ color: '#eef4ff', roughness: 0.8, flatShading: true }) },
   };
 })();
@@ -345,6 +346,7 @@ export class Sahne {
     const p = new THREE.Vector3(0, 1.6, 6.2);
     for (let i = 0; i < Math.min(14, 3 + n / 3); i++) this.parcacik(TEX.kivilcim, p, { boy: 0.45, v: new THREE.Vector3((Math.random() - 0.5) * 3, 4 + Math.random() * 4, (Math.random() - 0.5) * 3), life: 1.1, buyu: 0.1, g: -3, parlak: true, op: 1, renk: 0xffb050 });
   }
+  ocakPos() { return new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.6, 6.2); }
   canavarUst(id) { const o = this.canavar.get(id); if (!o) return null; const p = o.m.position; return { x: p.x, y: p.y + (o.m.userData.boy || 2) * (o.m.scale.y || 1) + 0.4, z: p.z }; }
   // Ormanın karanlığında yanıp sönen gözler (ekran hiç boş kalmasın)
   gozlerKur() {
@@ -467,7 +469,7 @@ export class Sahne {
       if (b.hedefId != null) { const hp = this.canavarPos(b.hedefId); if (hp) b.son.copy(hp); }
       const once = b.m.position.clone();
       b.m.position.lerpVectors(b.bas, b.son, k); b.m.position.y += Math.sin(k * Math.PI) * b.tepe;
-      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok' || b.tur === 'muhtar') {
+      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok' || b.tur === 'muhtar' || b.tur === 'begeni') {
         b.m.lookAt(once.lerp(b.m.position, 2));
         if (b.tur === 'ok' && Math.random() < 0.7) this.parcacik(TEX.ates, b.m.position.clone(), { boy: 0.9, v: new THREE.Vector3((Math.random() - 0.5), 0.6, 0), life: 0.35, buyu: 0.6, parlak: true, op: 0.9 });
       }

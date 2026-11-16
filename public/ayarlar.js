@@ -26,13 +26,13 @@ window.KARA = {
     { bolum: null,            sure: 240, baski: 1.05, canavar: [['kedi', 7, 0.6], ['gulyabani', 1, 0.15], ['yarasa', 4, 0.3]], tipi: true },
     { bolum: null,            sure: 330, baski: 0.5,  canavar: [['hortlak', 4, 0.3], ['gulyabani', 1, 0.1]], boss: 'tepegoz', tipi: true },
     { bolum: 'seher',         sure: 250, baski: 1.15, canavar: [['hortlak', 7, 0.5], ['kedi', 5, 0.4], ['gulyabani', 2, 0.15]], ikiYol: true },
-    { bolum: null,            sure: 260, baski: 1.25, canavar: [['hortlak', 8, 0.6], ['kedi', 5, 0.4], ['gulyabani', 2, 0.2], ['yarasa', 5, 0.3]], ikiYol: true },
+    { bolum: null,            sure: 260, baski: 1.15, canavar: [['hortlak', 8, 0.6], ['kedi', 5, 0.4], ['gulyabani', 2, 0.2], ['yarasa', 5, 0.3]], ikiYol: true },
     { bolum: 'safak',         sure: 360, baski: 0.55, canavar: [['kedi', 6, 0.4], ['hortlak', 5, 0.3]], boss: 'karakoncolos' },
-    { bolum: null,            sure: 300, baski: 1.4,  canavar: [['hortlak', 8, 0.6], ['kedi', 6, 0.4], ['gulyabani', 3, 0.2], ['yarasa', 6, 0.4]], son: true },
+    { bolum: null,            sure: 300, baski: 1.3,  canavar: [['hortlak', 8, 0.6], ['kedi', 6, 0.4], ['gulyabani', 3, 0.2], ['yarasa', 6, 0.4]], son: true },
   ],
   canavarMax: 34,             // aynı anda sahnede en fazla canavar
   dalgaCanavarMax: 48,        // bir dalgada en fazla canavar (kalabalıkta canlar artar)
-  yorumOran: 0.08,            // tahmini hasar için: aktif kişi başı saniyede yorum
+  yorumOran: 0.02,            // tahmini hasar için: aktif kişi başı saniyede yorum (ilk canlı gece: 0,011)
   // Canavarlar: taban can (dalga baskısıyla çarpılır), hız (birim/sn), çite hasar (sn başına), öldürme puanı
   canavarlar: {
     hortlak:   { ad: 'Hortlak',   can: 40,  hiz: 1.15, hasar: 4,  xp: 3 },
@@ -127,7 +127,9 @@ window.KARA = {
     { adet: 6000, ad: 'Köy uyandı', etki: 'uyandi' },
     { adet: 10000, ad: 'Şafak yıldızı', etki: 'yildiz' },
   ],
-  begeniSonraki: 10000,       // son kademeden sonra her bu kadar beğenide bir Şafak yıldızı
+  begeniSonraki: 3000,        // son kademeden sonra her bu kadar beğenide bir Şafak yıldızı (ilk gece dakikada ~370 beğeni geldi)
+  begeniOk: { her: 10, hasar: 8, maxSn: 6 },   // her 10 beğenide ocaktan bir ateş oku çıkar
+  begeniKatil: 30,            // KATIL yazmadan 30 kez beğenen kendiliğinden çite çıkar
   oylamaSure: 25, oylamaOnarim: 0.4, oylamaArti: 0.2,
   bilmeceSure: 30,
   kahramanAralik: [140, 220], kahramanSure: 20,
