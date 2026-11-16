@@ -66,6 +66,8 @@ window.KARA = {
   citCan: 320,                // her bölümün canı
   citMolaOnarim: 0.18,        // her molada canın bu oranı onarılır
   evSayisi: 12,
+  // Kaybetme: son ev de sönerse KÖY DÜŞER (rövanş gecesi başlar). 1 ev kalınca "Son ev" kurtarma görevi açılır.
+  kayip: { tehlikeEv: 3, kurtarmaSure: 35, kurtarmaTaban: 150, kurtarmaKisi: 20, kurtarmaHak: 2, kurtarmaEv: 3, yorumDeger: 5, jetonDeger: 10, dususBekle: 2.2 },
   evAlmaAralik: 5,            // çit yıkıksa canavar bu kadar sn'de bir ev söndürür
 
   // ================= SAVUNMA =================
@@ -77,16 +79,19 @@ window.KARA = {
   // Ocak ateşi (beğeni = odun)
   ates: { baslangic: 55, begeni: 0.11, sonme: 0.32, tipiSonme: 0.55, harli: 60, sonuk: 20, harliCarpan: 1.25, sonukHiz: 1.3 },
 
-  // Hediyeler (tek hediyenin jeton değerine göre, alttan üste)
+  // Hediyeler: önce HEDİYENİN ADINA göre eşlenir (ekranda "Gül → Ateşli ok" diye görünür).
+  // adlar: TikTok'un gönderdiği ad (İngilizce/Türkçe, büyük-küçük harf fark etmez). Listede olmayan bir hediye gelirse
+  // tek hediyenin jeton değerine göre (min) en yakın etkiyi yapar, yani hiçbir hediye boşa gitmez.
+  // hediye: ekranda yazan ad. Yayında farklı bir hediye kullanmak istersen adlar'ın başına onun adını ekle.
   hediyeler: [
-    { min: 1,    id: 'ok',      ad: 'Ateşli ok',     acik: 'adınla yanan ok' },
-    { min: 5,    id: 'tuz',     ad: 'Tuz serpme',    acik: 'canavarları geri iter' },
-    { min: 10,   id: 'nazar',   ad: 'Nazar kalkanı', acik: 'çiti onarır' },
-    { min: 30,   id: 'kopek',   ad: 'Çoban köpeği',  acik: 'adınla canavar kovalar' },
-    { min: 99,   id: 'pehlivan', ad: 'Pehlivan',     acik: 'canavarı kaldırıp atar' },
-    { min: 299,  id: 'demirci', ad: 'Demirci',       acik: 'çite demir kazık çakar' },
-    { min: 999,  id: 'yildiz',  ad: 'Şafak yıldızı', acik: 'küçük canavarları temizler' },
-    { min: 4999, id: 'koy',     ad: 'Köy ayağa kalkar', acik: 'bütün köy hücum eder' },
+    { min: 1,    id: 'ok',       hediye: 'Gül',         adlar: ['rose', 'gül', 'gul'],                         ad: 'Ateşli ok',        acik: 'adınla yanan ok' },
+    { min: 5,    id: 'tuz',      hediye: 'Parmak kalp', adlar: ['finger heart', 'parmak kalp'],                ad: 'Tuz serpme',       acik: 'canavarları geri iter' },
+    { min: 10,   id: 'nazar',    hediye: 'Parfüm',      adlar: ['perfume', 'parfüm', 'parfum'],                ad: 'Nazar kalkanı',    acik: 'çiti onarır' },
+    { min: 30,   id: 'kopek',    hediye: 'Donut',       adlar: ['doughnut', 'donut'],                          ad: 'Çoban köpeği',     acik: 'adınla canavar kovalar' },
+    { min: 99,   id: 'pehlivan', hediye: 'El kalpleri', adlar: ['hand hearts', 'el kalpleri', 'confetti', 'konfeti'], ad: 'Pehlivan',  acik: 'canavarı kaldırıp atar' },
+    { min: 299,  id: 'demirci',  hediye: 'Corgi',       adlar: ['corgi'],                                      ad: 'Demirci',          acik: 'çite demir kazık çakar' },
+    { min: 999,  id: 'yildiz',   hediye: 'Galaksi',     adlar: ['galaxy', 'galaksi'],                          ad: 'Şafak yıldızı',    acik: 'küçük canavarları temizler' },
+    { min: 4999, id: 'koy',      hediye: 'Aslan',       adlar: ['lion', 'aslan', 'universe', 'evren'],         ad: 'Köy ayağa kalkar', acik: 'bütün köy hücum eder' },
   ],
   hediyeKatMax: 20,
   okHasar: 16,
@@ -175,7 +180,7 @@ window.KARA = {
     'Yorumlara KATIL yaz, köyün çitinde yerini al. Bekçin kendiliğinden atış yapar.',
     'Her yorumun güçlü bir atıştır. Bilmecelere ve oylamalara yorumla katıl.',
     'Beğeniler ocağa odundur. Ateş harlıysa vuruşlar güçlenir, Al Karısı görünür.',
-    'Hediyeler köye yardım çağırır: ateşli ok, tuz, nazar kalkanı, çoban köpeği, pehlivan.',
+    'Hediyeler köye yardım çağırır: Gül ateşli ok, Parmak kalp tuz, Parfüm nazar kalkanı, Donut çoban köpeği, El kalpleri pehlivan.',
     'Katkın arttıkça unvanın yükselir. Gecenin birincisi Muhtar olur.',
     'Oyun eğlence içindir; para veya ödül verilmez.',
   ],

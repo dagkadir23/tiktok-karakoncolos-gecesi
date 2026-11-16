@@ -83,6 +83,7 @@ function log(s) { console.log(new Date().toLocaleTimeString('tr-TR'), s); }
 wss.on('connection', (ws) => {
   ws.send(JSON.stringify({ type: 'status', ...status }));
   ws.send(JSON.stringify({ type: 'config', username: config.username, hasApiKey: !!config.signApiKey }));
+  if (hediyeListesi.length) ws.send(JSON.stringify({ type: 'hediyeListesi', list: hediyeListesi }));
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'connect') {
@@ -114,6 +115,34 @@ wss.on('connection', (ws) => {
     }
   });
 });
+
+// ---------- Odanın hediye listesi (ad, jeton, resim): oyun hediyeleri gerçek adı ve resmiyle gösterir ----------
+const HEDIYE_FILE = path.join(DATA_DIR, 'hediyeler.json');
+let hediyeListesi = [];
+try { hediyeListesi = JSON.parse(fs.readFileSync(HEDIYE_FILE, 'utf8')); } catch {}
+function hediyeleriBul(o, out = [], derin = 0) {
+  if (!o || typeof o !== 'object' || derin > 6) return out;
+  if (Array.isArray(o)) { for (const x of o) hediyeleriBul(x, out, derin + 1); return out; }
+  const coin = o.diamond_count ?? o.diamondCount;
+  if (o.name && coin !== undefined) {
+    const img = o.image?.url_list?.[0] || o.image?.urlList?.[0] || o.icon?.url_list?.[0] || '';
+    out.push({ id: String(o.id ?? ''), name: String(o.name), coin: Number(coin) || 0, img });
+    return out;
+  }
+  for (const v of Object.values(o)) if (v && typeof v === 'object') hediyeleriBul(v, out, derin + 1);
+  return out;
+}
+async function hediyeListesiCek(c) {
+  try {
+    const ham = await c.fetchAvailableGifts();
+    const list = hediyeleriBul(ham).filter((g, i, a) => a.findIndex(x => x.name === g.name) === i);
+    if (!list.length) { log('[hediye listesi] boş geldi'); return; }
+    hediyeListesi = list;
+    fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(HEDIYE_FILE, JSON.stringify(list));
+    broadcast({ type: 'hediyeListesi', list });
+    log(`[hediye listesi] ${list.length} hediye alındı`);
+  } catch (e) { log('[hediye listesi alınamadı] ' + (e?.message || e)); }
+}
 
 // ---------- TikTok bağlantısı ----------
 let conn = null;
@@ -234,6 +263,7 @@ async function connectTikTok() {
     const st = await c.connect();
     if (conn !== c) return;
     setStatus('bagli', `@${config.username} · oda ${st.roomId}`);
+    hediyeListesiCek(c);
   } catch (err) {
     if (conn !== c) return;
     const name = err?.constructor?.name || '';

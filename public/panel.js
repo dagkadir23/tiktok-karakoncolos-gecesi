@@ -9,9 +9,8 @@ let ws = null, lastGame = 0, lastCevap = null;
 const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 
 $('#rules').innerHTML = A.kurallar.map(r => `<li>${esc(r)}</li>`).join('');
-$('#gifts').innerHTML = A.hediyeler.map(h => `<li><b>${h.min}+ jeton · ${esc(h.ad)}</b>: ${esc(h.acik)}</li>`).join('');
-const ORNEK = { 1: 'Gül', 5: 'Parmak kalp', 10: 'Kalp', 30: 'Donut', 99: 'Konfeti', 299: 'Corgi', 999: 'Galaksi', 4999: 'Aslan' };
-$('#giftRow').innerHTML = A.hediyeler.map(h => `<button data-gift="${h.min}|${ORNEK[h.min] || h.ad}">${h.min} ${esc(h.ad)}</button>`).join('') + '<button data-gift="1|Gül|10">Gül ×10</button>';
+$('#gifts').innerHTML = A.hediyeler.map(h => `<li><b>${esc(h.hediye)} → ${esc(h.ad)}</b>: ${esc(h.acik)} <span class="small">(eşleşen adlar: ${esc(h.adlar.join(', '))}; listede olmayan hediye ${h.min}+ jetonsa bu etkiyi yapar)</span></li>`).join('');
+$('#giftRow').innerHTML = A.hediyeler.map(h => `<button data-gift="${h.min}|${esc(h.hediye)}">${esc(h.hediye)} → ${esc(h.ad)}</button>`).join('') + '<button data-gift="1|Gül|10">Gül ×10</button><button data-gift="500|Bilinmeyen 500">Listede olmayan 500 jeton</button>';
 
 function log(html) { const el = $('#log'), d = document.createElement('div'); d.innerHTML = `<span class="small">${new Date().toLocaleTimeString('tr-TR')}</span> ${html}`; el.prepend(d); while (el.children.length > 200) el.lastChild.remove(); }
 function desc(e) { const n = esc(e.user?.name); if (e.kind === 'chat') return `<b>${n}</b>: ${esc(e.text)}`; if (e.kind === 'like') return `<b>${n}</b> ${e.count} beğeni`; if (e.kind === 'gift') return `<b>${n}</b> ${esc(e.giftName)} ×${e.count} (${e.coins} jeton)`; return `<b>${n}</b> ${e.kind}`; }
@@ -41,7 +40,7 @@ function show(d) {
   $('#gAsama').textContent = `${d.gece}. gece · ${d.bolum} · ${DURUM[d.durum]}${d.durum === 'dalga' || d.durum === 'mola' ? ` ${d.dalga}/${d.dalgaN}` : ''} (${Math.floor(d.sure / 60)} dk ${d.sure % 60} sn)`;
   $('#gCanavar').textContent = `${d.canavar} sahnede · ${d.kuyruk} bekliyor` + (d.boss ? ` · ${d.boss.ad} ${d.boss.hp}/${d.boss.max}` : '');
   $('#gCit').textContent = A.yollar.map((y, i) => `${y} %${d.cit[i]}`).join(' · ');
-  $('#gEv').textContent = `${d.evler}/${A.evSayisi} ev · ocak %${d.ates}`;
+  $('#gEv').textContent = `${d.evler}/${A.evSayisi} ev · ocak %${d.ates}` + (d.kurtarma ? ` · SON EV ${d.kurtarma}` : '') + (d.rekor ? ` · rekor: ${d.rekor}` : '');
   $('#gOyuncu').textContent = `${d.oyuncu} (${d.aktif} aktif)`;
   $('#gMuhtar').textContent = (d.muhtar || 'boş') + (d.heyet.length ? ` · heyet: ${d.heyet.join(', ')}` : '');
   $('#gBeg').textContent = `${d.begeni} beğeni · sıradaki: ${d.kademe}`;

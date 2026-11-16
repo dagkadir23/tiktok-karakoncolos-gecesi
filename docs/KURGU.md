@@ -24,7 +24,12 @@ Gece beş bölümden ve on dalgadan oluşur. Her bölüm sinematik bir kartla a�
 | Şafak | 9-10 | **Karakoncolos** gelir. Bilmece sorar; doğru cevap onu dondurur. Son dakika gerilimi, ardından güneş doğar. |
 
 - Dalgalar arasında 60-90 sn hazırlık molası vardır: sur onarımı, oylama ve ateşi harlama.
-- **Yumuşak yenilgi:** Oyun asla erken bitmez. Çit yıkılırsa canavar köye girer ve bir evin ışığı söner. Köyde 12 ev var. Şafakta sonuç "12 evden 9'u kurtuldu" diye yazılır ve 1-3 yıldız verilir. Her gece aynı yere kadar gidilir; kazanılan ya da kaybedilen şey ev sayısıdır.
+- **Kaybetme:** Çit yıkılırsa canavar köye girer ve bir evin ışığı söner. Köyde 12 ev var.
+  - 3 ev kalınca tehlike: ev ikonları kırmızı nabız atar, kırmızı kenar ve hızlı müzik.
+  - 1 ev kalınca **SON EV**: 35 sn'lik topluluk kurtarma görevi (beğeni 1, yorum 5, hediye jeton×10 puan). Başarılırsa 3 ev yanar, çit onarılır, canavarlar geri savrulur. Gecede en fazla 2 kez.
+  - Son ev de sönerse **KÖY DÜŞTÜ**: ocak söner, canavarlar köyü sarmış kalır, gece defteri çıkar, "Rövanş gecesi" başlar. Ekran hiç kapanmaz.
+  - Şafağa varılırsa "12 evden 9'u kurtuldu" ve 1-3 yıldız.
+  - **Köyün rekoru** kalıcıdır (lobide ve ipucu şeridinde): şafağı gören gece, düşen geceden üstündür.
 - Karakoncolos bilmecesi folklordan gelir (Karakoncolos soru sorar, cevap veremeyene musallat olur). Bu, yorumları patlatan an olur. İlk doğru cevap verene "Bilge" rozeti verilir, cevap veren herkes oyuna otomatik katılır.
 
 ## Zorluk (oyuncu sayısına göre kendiliğinden)
