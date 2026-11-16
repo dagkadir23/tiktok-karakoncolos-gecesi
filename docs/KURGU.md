@@ -25,6 +25,12 @@ Gece beş bölümden ve on dalgadan oluşur. Her bölüm sinematik bir kartla a�
 - **Yumuşak yenilgi:** Oyun asla erken bitmez. Çit yıkılırsa canavar köye girer ve bir evin ışığı söner. Köyde 12 ev var. Şafakta sonuç "12 evden 9'u kurtuldu" diye yazılır ve 1-3 yıldız verilir. Her gece aynı yere kadar gidilir; kazanılan ya da kaybedilen şey ev sayısıdır.
 - Karakoncolos bilmecesi folklordan gelir (Karakoncolos soru sorar, cevap veremeyene musallat olur). Bu, yorumları patlatan an olur. İlk doğru cevap verene "Bilge" rozeti verilir, cevap veren herkes oyuna otomatik katılır.
 
+## Zorluk (oyuncu sayısına göre kendiliğinden)
+- Köyün saniyede vereceği tahmini hasar aktif oyuncu sayısından hesaplanır (bekçi atışları + yorumlar + kule bekçileri).
+- Her dalganın bir **baskısı** var (0,45-1,4). Canavarların toplam canı = baskı × tahmini hasar × dalga süresi. 1'in altı rahat, üstü canavarlar çite dayanır.
+- Boss canı = belirli saniye × tahmini hasar (Al Karısı 110, Tepegöz 170, Karakoncolos 190 sn). Hediyeler, beğeni (harlı ateş) ve bilmeceler bu süreyi kısaltır.
+- Böylece 3 kişilik yayında da 50 kişilik yayında da gerilim olur. Sayılar `public/ayarlar.js` içinde.
+
 ## İzleyici ne yapar
 - **Yorumda "katıl":** Avatarıyla çitin üstünde bir bekçi olur ve kendiliğinden sapan atar.
 - **Her yorum:** Bekçisi güçlü bir atış yapar (kişi başı 2 sn'de bir). Yorum, karakterinin üstünde balon olarak çıkar.
@@ -70,8 +76,13 @@ Köylü → Bekçi → Avcı → Yiğit → Pehlivan → Kethüda → **Muhtar**
 - **Kamera:** Köyün arkasından, yarı kuşbakışı. Orman ekranın üstünde (y ≈ 200-450) kalır. Canavarlar aşağı, çite doğru iner (çit y ≈ 1000-1080).
 - **Ev ışıkları ve ocak:** Çitin altındaki ışıklar ve ocak yorum alanına denk gelir. Orası zaten süs alanıdır, bilgi oraya konmaz.
 - **HUD:** Bütün aksiyon ve bilgi y 190-1150 arasında olur.
-  - Üst şerit: bölüm, dalga, şafağa kalan süre, ev sayısı, ateş seviyesi.
-  - Boss barı canavarın üstünde durur.
+  - Üst şerit (y 200-312): bölüm ve dalga noktaları, gece saati (ay → güneş), 12 ev ikonu.
+  - İkinci sıra (y 324-386): ocak ateşi, sıradaki beğeni kademesi, Muhtarlık için gereken jeton.
+  - Boss barı alttadır (y 1068-1144), boss dalgasında ipucu şeridinin yerini alır. Böylece canavarların çıktığı orman kenarı (y≈507) açık kalır.
+  - Bilmece, oylama, çağrı ve yiğitlik kartları ikinci sıranın altında; kısa bildirimler (en fazla 2) onların altında.
+  - Yorum balonları birbirine binmez: çakışan balon yukarı kayar ve ince çizgiyle sahibine bağlanır, yer yoksa gösterilmez.
+- **Kamera (ölçülerek ayarlandı):** konum (0, 20, 34), bakış (0, 0, -4.5), görüş açısı 45. Çit y≈965, bekçi başı y≈920, canavar doğma noktası z=-34 → y≈507. Yakın çekim kamerayı bekçiye %27 yaklaştırır (baş y≈860), savaş alanı görünür kalır.
+- **Yerleşim kontrolü:** `http://localhost:3960/?guvenli=1` TikTok başlık, yorum ve hediye bölgelerini oyunun üstüne çizer.
 - **Yazı ve bildirim:** Kalıcı yazı en az 20 px olur. Olaylar 3-4 sn'lik kısa bildirimdir; haber paneli yoktur.
 - **Görünüş:** Sade ve gece tonlu: lacivert-siyah gökyüzü, sıcak turuncu ateş ışığı, beyaz kar. Neon ve gradyan şablon kullanılmaz.
 - **Modeller ve korku seviyesi:** Three.js ile koddan düşük poligonlu modeller üretilir. Canavarlar ürkütücü ama çizgi film tadında olur; kan ve vahşet yoktur.

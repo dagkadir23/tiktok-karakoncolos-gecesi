@@ -1028,6 +1028,9 @@ function bildirimler(ust, dt) {
 // ---- 6) bekçi etiketleri ve balonlar ----
 const KOLTUK_STIL = { Muhtar: { zemin: '#2a1810', kenar: '#e8c066', isim: '#f8e2a0' }, 'İhtiyar Heyeti': { zemin: '#142230', kenar: '#b9c9d8', isim: '#e6eef6' } };
 function etiketler(dt) {
+  if (G.durum === 'safak') { for (const b of V.balon.values()) b.t += dt; return; }
+  const dolu = [];   // çizilen etiket/balon dikdörtgenleri
+  const kesisir = (r) => dolu.some(d => r.x < d.x + d.w + 6 && r.x + r.w + 6 > d.x && r.y < d.y + d.h + 4 && r.y + r.h + 4 > d.y);
   // koltuktakiler her zaman (avatar + ad), diğerleri son 5 sn'de bir şey yaptıysa küçük avatar
   const ozel = [G.koltuk.muhtar, ...G.koltuk.heyet].filter(Boolean);
   const cizilen = new Set();
@@ -1048,6 +1051,7 @@ function etiketler(dt) {
     const tw = genislik(ad, size, 800) + 22, ty = k.y - r * 2 - (muh ? 46 : 36), tx = clamp(k.x - tw / 2, 12, W - 12 - tw);
     panel(tx, ty, tw, 30, 10, st.zemin, st.kenar);
     yaz(ad, tx + tw / 2, ty + 21, size, st.isim, 800, 'center');
+    dolu.push({ x: tx, y: ty, w: tw, h: k.y - ty });
     cizilen.add(id);
   }
   // birimler (köpek / pehlivan): sahibinin adı
@@ -1070,10 +1074,15 @@ function etiketler(dt) {
     const ust = cizilen.has(id) ? (st ? (ra === 'Muhtar' ? 108 : 86) : 50) : 12;
     const ad = p ? (st ? ra + ' ' : un ? un + ' ' : '') + kisalt(p.ad, 10) + ': ' : '';
     ctx.font = `800 24px ${SANS}`; const aw = ctx.measureText(ad).width; ctx.font = `600 24px ${SANS}`;
-    const tw = aw + ctx.measureText(b.metin).width + 28, th = 44, x = clamp(k.x - tw / 2, 14, W - 14 - tw), y = k.y - ust - th - 12;
+    const tw = aw + ctx.measureText(b.metin).width + 28, th = 44, x = clamp(k.x - tw / 2, 14, W - 14 - tw);
+    let y = k.y - ust - th - 12, kat = 0;
+    while (kesisir({ x, y, w: tw, h: th }) && kat < 3) { y -= th + 8; kat++; }
+    if (kesisir({ x, y, w: tw, h: th }) || y < 420) { n--; continue; }
+    dolu.push({ x, y, w: tw, h: th });
     ctx.save(); ctx.globalAlpha = Math.min(1, (3.2 - b.t) / 0.4, b.t / 0.15);
     ctx.fillStyle = '#f7f1e4'; rr(x, y, tw, th, 14); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(clamp(k.x, x + 16, x + tw - 16) - 9, y + th - 1); ctx.lineTo(clamp(k.x, x + 16, x + tw - 16) + 9, y + th - 1); ctx.lineTo(clamp(k.x, x + 16, x + tw - 16), y + th + 10); ctx.closePath(); ctx.fill();
+    const kx = clamp(k.x, x + 16, x + tw - 16); ctx.beginPath(); ctx.moveTo(kx - 9, y + th - 1); ctx.lineTo(kx + 9, y + th - 1); ctx.lineTo(kx, y + th + 10); ctx.closePath(); ctx.fill();
+    if (kat) { ctx.strokeStyle = 'rgba(247,241,228,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(kx, y + th + 10); ctx.lineTo(k.x, k.y - ust - 8); ctx.stroke(); }
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = st ? '#8a5a12' : '#9a3a22'; ctx.font = `800 24px ${SANS}`; ctx.fillText(ad, x + 14, y + th / 2 + 1);
     ctx.fillStyle = '#20180f'; ctx.font = `600 24px ${SANS}`; ctx.fillText(b.metin, x + 14 + aw, y + th / 2 + 1);
     ctx.restore();
@@ -1114,7 +1123,7 @@ function karartma(a) { ctx.fillStyle = `rgba(4,6,12,${0.55 * a})`; ctx.fillRect(
 function ortaYazi(s, cx, y, maxW, size, lh, renk, w = 600, font = SANS) { satirlar(s, maxW, size, w, font).forEach((l, i) => yaz(l, cx, y + i * lh, size, renk, w, 'center', font)); }
 function lobi() {
   if (G.durum !== 'toplanma' || V.bolum) return;
-  const x = 60, w = W - 120, y = 430, h = 560;
+  const x = 60, w = W - 120, y = 468, h = 560;
   panel(x, y, w, h, 26, 'rgba(8,11,19,.86)');
   yaz('KARAKONCOLOS', W / 2, y + 92, 74, C.krem, 700, 'center', SERIF);
   yaz('GECESİ', W / 2, y + 150, 46, C.ates, 700, 'center', SERIF);

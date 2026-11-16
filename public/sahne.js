@@ -71,6 +71,30 @@ export class Sahne {
     this.citKur();
     this.bekciKur();
     this.karKur();
+    this.statikBirlestir();
+  }
+
+  // Hareket etmeyen nesneleri (ağaç, kaya, ev, kule, yan çitler) malzemeye göre tek parçada birleştir:
+  // görüntü aynı kalır, çizim çağrısı yüzlerden onlara iner (yayın bilgisayarı rahatlar).
+  statikBirlestir() {
+    this.scene.updateMatrixWorld(true);
+    const gruplar = new Map(), sil = [];
+    const gez = (o) => { if (o.userData.hareketli) return; if (o.isMesh) sil.push(o); for (const c of o.children) gez(c); };
+    for (const o of this.scene.children) if (o.userData.statik) gez(o);
+    for (const o of sil) {
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      let e = gruplar.get(o.material); if (!e) { e = { parca: [], golge: false }; gruplar.set(o.material, e); }
+      e.parca.push(g); e.golge = e.golge || o.castShadow;
+      o.parent.remove(o);
+    }
+    for (const [malzeme, e] of gruplar) {
+      let n = 0; for (const g of e.parca) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let off = 0;
+      for (const g of e.parca) { pos.set(g.attributes.position.array, off * 3); if (g.attributes.normal) nor.set(g.attributes.normal.array, off * 3); off += g.attributes.position.count; g.dispose(); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.computeBoundingSphere();
+      const m = new THREE.Mesh(geo, malzeme); m.castShadow = e.golge; m.receiveShadow = true; this.scene.add(m);
+    }
+    this.statikSay = { parca: sil.length, birlesik: gruplar.size };
   }
 
   // ============ DÜNYA ============
@@ -78,11 +102,6 @@ export class Sahne {
     const S = this.scene;
     const zemin = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: karZemin(), roughness: 0.95, color: '#ffffff' }));
     zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true; S.add(zemin);
-    // canavar yolları: ormandan çite çiğnenmiş kar (koyu izler)
-    const iz = new THREE.MeshStandardMaterial({ color: '#7d889c', roughness: 1, transparent: true, opacity: 0.22, depthWrite: false });
-    for (const x of YOL_X) {
-      const yol = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 36), iz); yol.rotation.x = -Math.PI / 2; yol.position.set(x * 1.15, 0.02, -18); yol.rotation.z = -x * 0.012; yol.receiveShadow = true; S.add(yol);
-    }
     // yıldızlar
     const N = 900, pos = new Float32Array(N * 3), r = rnd(3);
     for (let i = 0; i < N; i++) { const a = r() * Math.PI * 2, e = 0.08 + r() * 1.3, R = 800; pos.set([Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R], i * 3); }
@@ -98,7 +117,7 @@ export class Sahne {
     this.gunes.scale.set(260, 260, 1); this.gunes.position.set(-60, -40, -620); S.add(this.gunes);
     // orman: önde açıklık, arkada sık çam
     const rr = rnd(77);
-    const agac = (x, z, boy) => { const a = M.cam(boy, (rr() * 1e6) | 0); a.position.set(x, 0, z); S.add(a); };
+    const agac = (x, z, boy) => { const a = M.cam(boy, (rr() * 1e6) | 0); a.position.set(x, 0, z); a.userData.statik = true; S.add(a); };
     for (let i = 0; i < 260; i++) {
       const z = -39 - rr() * 70, x = (rr() - 0.5) * (70 + (-z) * 1.2);
       if (z > -47 && Math.abs(x) < 7 && rr() < 0.7) continue;      // yollar ormandan çıkar
@@ -108,18 +127,18 @@ export class Sahne {
       const z = -39 + rr() * 43, s = rr() < 0.5 ? -1 : 1, x = s * (10.5 + rr() * 22 + Math.max(0, -z) * 0.25);
       agac(x, z, 5 + rr() * 5);
     }
-    for (let i = 0; i < 26; i++) { const k = M.kaya((rr() * 1e6) | 0, 0.5 + rr() * 1.1); const s = rr() < 0.5 ? -1 : 1; k.position.set(s * (8.5 + rr() * 8), 0, -6 - rr() * 36); k.rotation.y = rr() * 6; S.add(k); }
+    for (let i = 0; i < 26; i++) { const k = M.kaya((rr() * 1e6) | 0, 0.5 + rr() * 1.1); const s = rr() < 0.5 ? -1 : 1; k.position.set(s * (8.5 + rr() * 8), 0, -6 - rr() * 36); k.rotation.y = rr() * 6; k.userData.statik = true; S.add(k); }
     // mezarlık yolu (sağ) taşları, değirmen (sol)
-    for (let i = 0; i < 6; i++) { const t = M.box(0.5, 0.9 + rr() * 0.4, 0.18, '#6c7078'); t.position.set(10 + (i % 3) * 1.3, 0.45, -8 - Math.floor(i / 3) * 1.6); t.rotation.set(0, (rr() - 0.5) * 0.4, (rr() - 0.5) * 0.25); S.add(t); }
+    for (let i = 0; i < 6; i++) { const t = M.box(0.5, 0.9 + rr() * 0.4, 0.18, '#6c7078'); t.position.set(10 + (i % 3) * 1.3, 0.45, -8 - Math.floor(i / 3) * 1.6); t.rotation.set(0, (rr() - 0.5) * 0.4, (rr() - 0.5) * 0.25); t.userData.statik = true; S.add(t); }
     const degirmen = new THREE.Group(); degirmen.add(M.at(M.cyl(1.3, 1.6, 4.5, '#77705f', 8), 0, 2.25, 0)); degirmen.add(M.at(M.cone(1.8, 1.8, '#5a3e2a', 8), 0, 5.4, 0));
     const kanat = new THREE.Group(); for (let i = 0; i < 4; i++) { const k = M.box(0.3, 3.4, 0.08, '#6b5a44'); k.position.y = 1.7; const p = new THREE.Group(); p.add(k); p.rotation.z = i * Math.PI / 2; kanat.add(p); }
-    kanat.position.set(0, 4.3, 1.75); degirmen.add(kanat); degirmen.position.set(-13, 0, -14); degirmen.rotation.y = 0.5; S.add(degirmen); this.kanat = kanat;
+    kanat.position.set(0, 4.3, 1.75); kanat.userData.hareketli = true; degirmen.add(kanat); degirmen.position.set(-13, 0, -14); degirmen.rotation.y = 0.5; degirmen.userData.statik = true; S.add(degirmen); this.kanat = kanat;
   }
 
   koyKur() {
     const S = this.scene; this.evler = [];
     const yer = [[-11, 8.2, 0.25], [-6.8, 8.6, 0.1], [6.8, 8.6, -0.1], [11, 8.2, -0.25], [-10, 12.4, 0.2], [-5, 12.8, 0.05], [0.2, 13, 0], [5.2, 12.8, -0.05], [10, 12.4, -0.2], [-7.5, 17, 0.15], [-2.5, 17.4, 0], [2.6, 17.4, 0]];
-    yer.forEach(([x, z, ry], i) => { const e = M.ev(i + 1); e.position.set(x, 0, z); e.rotation.y = ry; e.scale.setScalar(0.85); S.add(e); this.evler.push(e); });
+    yer.forEach(([x, z, ry], i) => { const e = M.ev(i + 1); e.position.set(x, 0, z); e.rotation.y = ry; e.scale.setScalar(0.85); e.userData.statik = true; S.add(e); this.evler.push(e); });
     this.ocak = M.ocak(); this.ocak.position.set(0, 0, 6.2); S.add(this.ocak);
     // fenerler (Fener alayı ile çit boyunca yanar)
     this.fenerler = [];
@@ -131,7 +150,7 @@ export class Sahne {
     YOL_X.forEach((x, i) => { const b = M.citBolum(5, i + 1); b.position.set(x, 0, CIT_Z); S.add(b); b.userData.hp = 1; this.bolumler.push(b); });
     // yanlarda yıkılmaz çit + gözcü kuleleri
     for (const s of [-1, 1]) {
-      for (let k = 0; k < 2; k++) { const b = M.citBolum(5, 9 + k + (s > 0 ? 3 : 0)); b.position.set(s * (10 + k * 5), 0, CIT_Z + k * 0.9); b.rotation.y = -s * 0.18; S.add(b); }
+      for (let k = 0; k < 2; k++) { const b = M.citBolum(5, 9 + k + (s > 0 ? 3 : 0)); b.position.set(s * (10 + k * 5), 0, CIT_Z + k * 0.9); b.rotation.y = -s * 0.18; b.userData.kazik.userData.hareketli = true; b.userData.statik = true; S.add(b); }
       const kule = new THREE.Group();
       for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) kule.add(M.at(M.cyl(0.12, 0.14, 4.2, '#4a3524', 5), dx, 2.1, dz));
       kule.add(M.at(M.box(2.2, 0.18, 2.2, '#5a4430'), 0, 3.6, 0));
@@ -139,7 +158,7 @@ export class Sahne {
       kule.add(M.at(M.cone(1.95, 0.5, '#e9eef5', 4), 0, 6.15, 0, 0, Math.PI / 4, 0));
       const mes = M.cone(0.14, 0.4, '#ffb04a', 6, { e: '#ff8a2a', ei: 2.5 }); mes.position.set(-s * 1.05, 4.4, -1.05); kule.add(mes);
       const l = new THREE.PointLight('#ff9a48', 35, 14, 1.6); l.position.set(-s * 1.05, 4.6, -1.3); kule.add(l);
-      kule.position.set(s * 8.4, 0, CIT_Z + 0.4); S.add(kule);
+      kule.position.set(s * 8.4, 0, CIT_Z + 0.4); kule.userData.statik = true; S.add(kule);
     }
   }
 
@@ -260,7 +279,7 @@ export class Sahne {
   olumEfekt(o) {
     const p = o.m.position.clone(); const boy = o.m.userData.boy || 2; p.y = boy * 0.5;
     const buyuk = boy > 4;
-    for (let i = 0; i < (buyuk ? 30 : 9); i++) this.parcacik(TEX.kara, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * boy * 0.5, (Math.random() - 0.5) * boy * 0.6, (Math.random() - 0.5))), { boy: (buyuk ? 3 : 1.6) * (0.6 + Math.random() * 0.7), v: new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 1.4 + Math.random(), buyu: 1.8, op: 0.85 });
+    for (let i = 0; i < (buyuk ? 30 : 9); i++) this.parcacik(TEX.kara, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * boy * 0.5, (Math.random() - 0.5) * boy * 0.6, (Math.random() - 0.5))), { boy: (buyuk ? 2.6 : 1.2) * (0.6 + Math.random() * 0.7), v: new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2), life: 1.1 + Math.random() * 0.6, buyu: 1.5, op: 0.55, renk: 0x6a6f88 });
     this.kivilcim(p, buyuk ? 40 : 10, 0xffe0a0, buyuk ? 12 : 6);
     if (buyuk) this.sarsinti = Math.max(this.sarsinti, 0.9);
   }
