@@ -43,6 +43,7 @@ const MERMI = (() => {
     bekci: tur('#ffd08a', '#ff9a40', 1.1, 1.0),
     yorum: tur('#fff6d8', '#ffd060', 1.9, 1.45),
     ok: tur('#ffc070', '#ff8a30', 1.5, 1.9),
+    muhtar: tur('#fff4b0', '#ffd040', 1.7, 1.7),
     kartopu: { top: new THREE.MeshStandardMaterial({ color: '#eef4ff', roughness: 0.8, flatShading: true }) },
   };
 })();
@@ -393,6 +394,12 @@ export class Sahne {
     this.evler.forEach((e, i) => { const yan = i < n; const pm = e.userData.pencere; pm.emissiveIntensity = yan ? (this.uyandi ? 2.4 : 1.6) : 0.02; pm.color.set(yan ? '#ffcc73' : '#2a2e38'); });
   }
   fenerYak(on) { this.fenerler.forEach(f => f.visible = on); this.fenerAcik = on; }
+  fenerDurum(fn) { this.fenerler.forEach((f, i) => { f.visible = !!fn(i); }); }
+  fenerEkran(i) { const f = this.fenerler[i]; return f ? this.dunyaEkran(f.position.x, 2.0, f.position.z) : null; }
+  atisGok(hedefId) {   // ok yağmuru: gökten iner
+    const hp = this.canavarPos(hedefId); if (!hp) return 0;
+    return this.atis(hp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, 16 + Math.random() * 4, 7)), hedefId, 'ok');
+  }
 
   // ============ HER KARE ============
   // v: { ates (0-1), safak (0-1), tipi (bool), citHp [3], evler (n), gerilim }
@@ -460,7 +467,7 @@ export class Sahne {
       if (b.hedefId != null) { const hp = this.canavarPos(b.hedefId); if (hp) b.son.copy(hp); }
       const once = b.m.position.clone();
       b.m.position.lerpVectors(b.bas, b.son, k); b.m.position.y += Math.sin(k * Math.PI) * b.tepe;
-      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok') {
+      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok' || b.tur === 'muhtar') {
         b.m.lookAt(once.lerp(b.m.position, 2));
         if (b.tur === 'ok' && Math.random() < 0.7) this.parcacik(TEX.ates, b.m.position.clone(), { boy: 0.9, v: new THREE.Vector3((Math.random() - 0.5), 0.6, 0), life: 0.35, buyu: 0.6, parlak: true, op: 0.9 });
       }

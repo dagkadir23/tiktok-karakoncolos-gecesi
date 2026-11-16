@@ -10,7 +10,7 @@ const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 
 $('#rules').innerHTML = A.kurallar.map(r => `<li>${esc(r)}</li>`).join('');
 $('#gifts').innerHTML = A.hediyeler.map(h => `<li><b>${esc(h.hediye)} → ${esc(h.ad)}</b>: ${esc(h.acik)} <span class="small">(eşleşen adlar: ${esc(h.adlar.join(', '))}; listede olmayan hediye ${h.min}+ jetonsa bu etkiyi yapar)</span></li>`).join('');
-$('#giftRow').innerHTML = A.hediyeler.map(h => `<button data-gift="${h.min}|${esc(h.hediye)}">${esc(h.hediye)} → ${esc(h.ad)}</button>`).join('') + '<button data-gift="1|Gül|10">Gül ×10</button><button data-gift="500|Bilinmeyen 500">Listede olmayan 500 jeton</button>';
+$('#giftRow').innerHTML = A.hediyeler.map(h => `<button data-gift="${h.min}|${esc(h.hediye)}">${esc(h.hediye)} → ${esc(h.ad)}</button>`).join('') + '<button data-gift="1|Gül|10">Gül ×10 (ok yağmuru)</button><button data-gift="500|Bilinmeyen 500">Listede olmayan 500 jeton</button>';
 
 function log(html) { const el = $('#log'), d = document.createElement('div'); d.innerHTML = `<span class="small">${new Date().toLocaleTimeString('tr-TR')}</span> ${html}`; el.prepend(d); while (el.children.length > 200) el.lastChild.remove(); }
 function desc(e) { const n = esc(e.user?.name); if (e.kind === 'chat') return `<b>${n}</b>: ${esc(e.text)}`; if (e.kind === 'like') return `<b>${n}</b> ${e.count} beğeni`; if (e.kind === 'gift') return `<b>${n}</b> ${esc(e.giftName)} ×${e.count} (${e.coins} jeton)`; return `<b>${n}</b> ${e.kind}`; }

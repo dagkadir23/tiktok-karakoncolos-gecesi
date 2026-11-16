@@ -140,6 +140,10 @@ window.KARA = {
   ],
   seri: { xp: 10, max: 50 },
   takipXp: 20, paylasimXp: 30, paylasimBekleme: 600,
+  takipFenerGuc: 0.02, takipFenerMax: 9,   // takip eden çite adıyla fener asar: her fener vuruşa +%2
+  haberciSure: 15, haberciMax: 30,         // paylaşım: bütün bekçiler bu süre iki kat hızlı atar
+  kombo: { pencere: 5, esik: 10, ok: 24, hasar: 24 },   // aynı kişi 5 sn içinde 10 Gül → ok yağmuru
+  muhtarSozAralik: 20,                     // Muhtar'ın yorumu en fazla bu aralıkla bantta görünür
   hizliGece: 'normal',        // 'normal' | 'otomatik' (az izleyicide kısalır) | 'hizli'
   sureCarpanlari: [{ max: 5, k: 0.55 }, { max: 15, k: 0.75 }],
   gerilimSure: 45,
