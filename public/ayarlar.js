@@ -1,0 +1,172 @@
+// Karakoncolos Gecesi — oyun ayarları
+// Sayıları buradan değiştirebilirsin; oyun penceresini yenilemen yeterli (gece kayıttan devam eder).
+window.KARA = {
+  katilKelimeleri: ['katıl', 'katil', 'katılıyorum', 'join'],
+
+  // ================= GECE AKIŞI =================
+  toplanmaSure: 120,          // ilk kişi katılınca geri sayım (sn)
+  molaSure: 55,               // dalgalar arası hazırlık (sn)
+  safakSure: 110,             // şafak töreni + gece defteri (sn)
+  // Bölümler (sinematik kart + anlatıcı)
+  bolumler: {
+    alacakaranlik: { saat: '18:40', baslik: 'Alacakaranlık', metin: 'Zemheri geldi çattı. Ninem derdi ki: "Bu gece ocağı söndürmeyin, ormandakiler ateşten korkar." Köyün çitine çıkın.' },
+    geceyarisi:   { saat: '23:50', baslik: 'Gece yarısı', metin: 'Ay bulutların ardına saklandı. Al Karısı geliyor. Ateş harlı olmazsa onu kimse göremez.' },
+    zemheri:      { saat: '01:30', baslik: 'Zemheri', metin: 'Tipi bastırdı, göz gözü görmüyor. Dağın ardından Tepegöz indi. Tek gözü açıldığında vurun!' },
+    seher:        { saat: '04:10', baslik: 'Seher', metin: 'Canavarlar iki yoldan birden yükleniyor. Hangi yolu tutacağınızı siz seçin.' },
+    safak:        { saat: '05:40', baslik: 'Şafak öncesi', metin: 'Karakoncolos geldi. Bilmecesini bilen kurtulur. Güneş doğana kadar dayanın!' },
+  },
+  // 10 dalga. sure: üst sınır (sn); canavar adedi = taban + kisi × (aktif oyuncu - 1)
+  // baski: dalganın zorluğu. Canavarların toplam canı = baski × köyün tahmini hasarı × dalga süresi.
+  // 1'in altı: köy rahat savunur; 1'in üstü: canavarlar çite dayanır (hediyeler ve beğeniler fark yaratır).
+  dalgalar: [
+    { bolum: 'alacakaranlik', sure: 200, baski: 0.55, canavar: [['hortlak', 5, 0.5]] },
+    { bolum: null,            sure: 220, baski: 0.75, canavar: [['hortlak', 6, 0.5], ['kedi', 3, 0.3]] },
+    { bolum: 'geceyarisi',    sure: 300, baski: 0.45, canavar: [['hortlak', 4, 0.3], ['kedi', 3, 0.2]], boss: 'alkarisi' },
+    { bolum: 'zemheri',       sure: 240, baski: 0.95, canavar: [['hortlak', 6, 0.5], ['gulyabani', 1, 0.1]], tipi: true },
+    { bolum: null,            sure: 240, baski: 1.05, canavar: [['kedi', 7, 0.6], ['gulyabani', 1, 0.15]], tipi: true },
+    { bolum: null,            sure: 330, baski: 0.5,  canavar: [['hortlak', 4, 0.3], ['gulyabani', 1, 0.1]], boss: 'tepegoz', tipi: true },
+    { bolum: 'seher',         sure: 250, baski: 1.15, canavar: [['hortlak', 7, 0.5], ['kedi', 5, 0.4], ['gulyabani', 2, 0.15]], ikiYol: true },
+    { bolum: null,            sure: 260, baski: 1.25, canavar: [['hortlak', 8, 0.6], ['kedi', 5, 0.4], ['gulyabani', 2, 0.2]], ikiYol: true },
+    { bolum: 'safak',         sure: 360, baski: 0.55, canavar: [['kedi', 6, 0.4], ['hortlak', 5, 0.3]], boss: 'karakoncolos' },
+    { bolum: null,            sure: 300, baski: 1.4,  canavar: [['hortlak', 8, 0.6], ['kedi', 6, 0.4], ['gulyabani', 3, 0.2]], son: true },
+  ],
+  canavarMax: 34,             // aynı anda sahnede en fazla canavar
+  dalgaCanavarMax: 48,        // bir dalgada en fazla canavar (kalabalıkta canlar artar)
+  yorumOran: 0.08,            // tahmini hasar için: aktif kişi başı saniyede yorum
+  // Canavarlar: taban can (dalga baskısıyla çarpılır), hız (birim/sn), çite hasar (sn başına), öldürme puanı
+  canavarlar: {
+    hortlak:   { ad: 'Hortlak',   can: 40,  hiz: 1.15, hasar: 4,  xp: 3 },
+    kedi:      { ad: 'Kara kedi', can: 16,  hiz: 2.5,  hasar: 2,  xp: 2 },
+    gulyabani: { ad: 'Gulyabani', can: 150, hiz: 0.7,  hasar: 9,  xp: 8 },
+  },
+  // Boss canı = saniye × köyün tahmini hasarı (en az min). Yani boss ~saniye kadar dayanır; hediyeler kısaltır.
+  bosslar: {
+    alkarisi:     { ad: 'Al Karısı',    saniye: 110, min: 450,  hiz: 0.55, hasar: 16, xp: 80 },
+    tepegoz:      { ad: 'Tepegöz',      saniye: 170, min: 900,  hiz: 0.42, hasar: 24, xp: 120 },
+    karakoncolos: { ad: 'Karakoncolos', saniye: 190, min: 1400, hiz: 0.38, hasar: 30, xp: 200 },
+  },
+  alGorunmezHasar: 0.2,       // Al Karısı görünmezken aldığı hasar oranı
+  alAtesEsik: 60,             // ateş bu seviyenin üstündeyse Al Karısı görünür
+  tepegozGoz: { aralik: 22, acik: 7, carpan: 3 },   // göz açıkken hasar ×3
+  tepegozKaya: { aralik: 26, hasar: 45 },
+  karaBilmece: { aralik: 48, sure: 25, donma: 10, hasarOran: 0.08 },
+
+  // Çit: üç yol
+  yollar: ['Değirmen yolu', 'Köy kapısı', 'Mezarlık yolu'],
+  citCan: 320,                // her bölümün canı
+  citMolaOnarim: 0.18,        // her molada canın bu oranı onarılır
+  evSayisi: 12,
+  evAlmaAralik: 5,            // çit yıkıksa canavar bu kadar sn'de bir ev söndürür
+
+  // ================= SAVUNMA =================
+  bekciAtes: { aralik: 2.4, hasar: 5 },    // katılan (son 2 dk aktif) herkes kendiliğinden atar
+  npcAtes: { aralik: 1.6, hasar: 5, adet: 3 },   // köyün kendi bekçileri (izleyici olmasa da oyun akar)
+  yorumHasar: 13,             // yorum = güçlü atış
+  yorumBekleme: 2,            // aynı kişinin yorum katkısı için bekleme (sn)
+  kisiBegeniDk: 300,          // bir kişinin dakikada sayılan en fazla beğenisi
+  // Ocak ateşi (beğeni = odun)
+  ates: { baslangic: 55, begeni: 0.11, sonme: 0.32, tipiSonme: 0.55, harli: 60, sonuk: 20, harliCarpan: 1.25, sonukHiz: 1.3 },
+
+  // Hediyeler (tek hediyenin jeton değerine göre, alttan üste)
+  hediyeler: [
+    { min: 1,    id: 'ok',      ad: 'Ateşli ok',     acik: 'adınla yanan ok' },
+    { min: 5,    id: 'tuz',     ad: 'Tuz serpme',    acik: 'canavarları geri iter' },
+    { min: 10,   id: 'nazar',   ad: 'Nazar kalkanı', acik: 'çiti onarır' },
+    { min: 30,   id: 'kopek',   ad: 'Çoban köpeği',  acik: 'adınla canavar kovalar' },
+    { min: 99,   id: 'pehlivan', ad: 'Pehlivan',     acik: 'canavarı kaldırıp atar' },
+    { min: 299,  id: 'demirci', ad: 'Demirci',       acik: 'çite demir kazık çakar' },
+    { min: 999,  id: 'yildiz',  ad: 'Şafak yıldızı', acik: 'küçük canavarları temizler' },
+    { min: 4999, id: 'koy',     ad: 'Köy ayağa kalkar', acik: 'bütün köy hücum eder' },
+  ],
+  hediyeKatMax: 20,
+  okHasar: 16,
+  tuzHasar: 10, tuzItme: 7,
+  nazarOnarim: 0.14,
+  kopek: { sure: 26, hasar: 9, aralik: 0.8 },
+  pehlivan: { sure: 32, hasar: 60, aralik: 2.2 },
+  demirci: { citArti: 0.25, kazikHasar: 6 },
+  yildizBoss: 0.12,
+  koyBoss: 0.35,
+
+  // ================= PUAN VE UNVAN =================
+  xp: { katil: 10, yorum: 2, begeni: 0.2, begeniDkMax: 20, hediyeJeton: 10, oldurme: 1, bossSon: 60, bilmece: 50, bilmeceDiger: 10, kahraman: 40, gorevBonus: 25, safak: 40 },
+  rutbeler: [
+    { ad: 'Köylü', xp: 0 },
+    { ad: 'Bekçi', xp: 30 },
+    { ad: 'Avcı', xp: 120 },
+    { ad: 'Yiğit', xp: 350 },
+    { ad: 'Pehlivan', xp: 800 },
+    { ad: 'Kethüda', xp: 1500 },
+  ],
+  muhtarMinXp: 400,           // gecenin 1.'si bu puanı geçince Muhtar olur
+  heyetMinXp: 250,            // 2. ve 3. sıra: İhtiyar Heyeti
+
+  // ================= KATILIM =================
+  hosgeldin: { aralik: 3, bekleSure: 25 },
+  anons: { acik: true, aralik: 4 },
+  odak: { sure: 3.2, bekleme: 1.5 },
+  aktifPencere: 120,          // son 2 dk'da bir şey yapan "aktif" sayılır
+  begeniHedefleri: [          // gece boyunca toplam beğeni kademeleri
+    { adet: 1000, ad: 'Fener alayı', etki: 'fener' },
+    { adet: 3000, ad: 'Davul zurna', etki: 'davul' },
+    { adet: 6000, ad: 'Köy uyandı', etki: 'uyandi' },
+    { adet: 10000, ad: 'Şafak yıldızı', etki: 'yildiz' },
+  ],
+  begeniSonraki: 10000,       // son kademeden sonra her bu kadar beğenide bir Şafak yıldızı
+  oylamaSure: 25, oylamaOnarim: 0.4, oylamaArti: 0.2,
+  bilmeceSure: 30,
+  kahramanAralik: [140, 220], kahramanSure: 20,
+  kahramanGorevleri: [
+    { kelime: 'meşale', ascii: 'mesale', metin: 'Meşaleyi yak, karanlığı dağıt' },
+    { kelime: 'tuz', ascii: 'tuz', metin: 'Çitin önüne tuz serp' },
+    { kelime: 'nazar', ascii: 'nazar', metin: 'Nazar boncuğunu as' },
+    { kelime: 'kazan', ascii: 'kazan', metin: 'Kaynar kazanı dök' },
+    { kelime: 'çan', ascii: 'can', metin: 'Köy çanını çal, herkesi uyandır' },
+  ],
+  seri: { xp: 10, max: 50 },
+  takipXp: 20, paylasimXp: 30, paylasimBekleme: 600,
+  hizliGece: 'normal',        // 'normal' | 'otomatik' (az izleyicide kısalır) | 'hizli'
+  sureCarpanlari: [{ max: 5, k: 0.55 }, { max: 15, k: 0.75 }],
+  gerilimSure: 45,
+
+  // Kalıcı unvanlar (günler arası saklanır; balonda isimden önce görünür)
+  unvanSira: ['karakoncolos', 'muhtar', 'tepegoz', 'bilge', 'haberci', 'bekci'],
+  unvanAd: { karakoncolos: 'Karakoncolos Avcısı', muhtar: 'Eski Muhtar', tepegoz: 'Tepegöz Avcısı', bilge: 'Bilge', haberci: 'Haberci', bekci: 'Gece Bekçisi' },
+  bilgeSay: 3,                // bu kadar bilmeceyi ilk bilen "Bilge" olur
+
+  // Bilmeceler (halk bilmeceleri; cevaplar sade yazımla: ı→i, ş→s ...)
+  bilmeceler: [
+    { s: 'Ben giderim o gider, ben dururum o durur. Nedir?', c: ['golge'], g: 'Gölge' },
+    { s: 'Çarşıdan aldım bir tane, eve geldim bin tane. Nedir?', c: ['nar'], g: 'Nar' },
+    { s: 'Bir küçük fıçıcık, içinde iki türlü turşucuk. Nedir?', c: ['yumurta'], g: 'Yumurta' },
+    { s: 'Benim bir halım var, ne katlanır ne dürülür. Nedir?', c: ['yol'], g: 'Yol' },
+    { s: 'Yer altında sakallı baba. Nedir?', c: ['pirasa'], g: 'Pırasa' },
+    { s: 'Sabah dört, öğlen iki, akşam üç ayaklı. Nedir?', c: ['insan'], g: 'İnsan' },
+    { s: 'Ne kadar çok olursa o kadar az görürsün. Nedir?', c: ['karanlik'], g: 'Karanlık' },
+    { s: 'Kırılmadan kullanılmaz. Nedir?', c: ['yumurta'], g: 'Yumurta' },
+    { s: 'Ne kadar kurularsa o kadar ıslanır. Nedir?', c: ['havlu'], g: 'Havlu' },
+    { s: 'Dişleri var ama ısırmaz. Nedir?', c: ['tarak'], g: 'Tarak' },
+    { s: 'Ağzı yok dili yok, ama her dili konuşur. Nedir?', c: ['kitap'], g: 'Kitap' },
+    { s: 'Kanadı yok uçar, ayağı yok kaçar. Nedir?', c: ['ruzgar', 'bulut'], g: 'Rüzgâr' },
+    { s: 'Gece gelir, gündüz kaybolur, gökte parlar. Nedir?', c: ['yildiz', 'ay'], g: 'Yıldız' },
+    { s: 'Ufacık mermer taşı, içinde beyler aşı. Nedir?', c: ['yumurta'], g: 'Yumurta' },
+    { s: 'Yandıkça kısalır. Nedir?', c: ['mum'], g: 'Mum' },
+    { s: 'Beyaz yorgan, dağları örter, güneş görünce erir gider. Nedir?', c: ['kar'], g: 'Kar' },
+    { s: 'Hep önündedir ama göremezsin. Nedir?', c: ['gelecek', 'yarin'], g: 'Gelecek' },
+    { s: 'Ayağı yok yürür, eli yok gösterir. Nedir?', c: ['saat'], g: 'Saat' },
+  ],
+
+  ses: true,
+  muzik: true,
+  muzikSes: 0.4,
+  ortamSes: 0.25,
+
+  kurallar: [
+    'Yorumlara KATIL yaz, köyün çitinde yerini al. Bekçin kendiliğinden atış yapar.',
+    'Her yorumun güçlü bir atıştır. Bilmecelere ve oylamalara yorumla katıl.',
+    'Beğeniler ocağa odundur. Ateş harlıysa vuruşlar güçlenir, Al Karısı görünür.',
+    'Hediyeler köye yardım çağırır: ateşli ok, tuz, nazar kalkanı, çoban köpeği, pehlivan.',
+    'Katkın arttıkça unvanın yükselir. Gecenin birincisi Muhtar olur.',
+    'Oyun eğlence içindir; para veya ödül verilmez.',
+  ],
+};
