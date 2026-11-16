@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fetih — Kontrol</title>
+<style>
+  :root { --bg:#f4f1ea; --card:#fff; --ink:#2a1d12; --soft:#6d5d4b; --line:#ddd3c2; --red:#9e1b1b; --ok:#2f7a3a; --warn:#b8862a; --bad:#b03a2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 "Segoe UI", Arial, sans-serif; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; } header .note { color:var(--soft); font-size:13px; }
+  main { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px; padding:16px 20px; max-width:1400px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  h2 { font-size:13px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+  label { display:block; font-size:13px; color:var(--soft); margin:8px 0 4px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:5px; font:inherit; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  button { padding:7px 11px; border:1px solid var(--line); background:#fff; border-radius:5px; font:inherit; cursor:pointer; color:var(--ink); }
+  button:hover { border-color:#b9a98f; } button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.danger { color:var(--bad); } button.on { background:var(--red); border-color:var(--red); color:#fff; }
+  .status { margin-top:10px; padding:8px 10px; border-radius:5px; background:#efebe3; font-size:13px; }
+  .s-bagli { background:#e4f1e5; } .s-bagli b { color:var(--ok); } .s-baglaniyor, .s-bekliyor { background:#f7efdb; } .s-bekliyor b { color:var(--warn); }
+  dl { display:grid; grid-template-columns:120px 1fr; margin:0; row-gap:4px; } dt { color:var(--soft); } dd { margin:0; font-weight:600; }
+  .small { font-size:12px; color:var(--soft); } ol { margin:6px 0 0; padding-left:20px; }
+  #log { height:260px; overflow:auto; font:12px/1.5 Consolas, monospace; background:#faf8f4; border:1px solid var(--line); border-radius:5px; padding:6px 8px; }
+  .tag { display:inline-block; padding:0 5px; border-radius:3px; font-size:11px; margin-right:4px; background:#efebe3; color:var(--soft); } .t-live { background:#e4f1e5; color:var(--ok); }
+  .grp { border-top:1px solid var(--line); margin-top:12px; padding-top:8px; } .wide { grid-column:1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>İstanbul'un Fethi — kontrol ve deneme paneli</h1>
+  <span class="note">Bu pencere sadece sende görünür. Yayına yalnızca oyun penceresini (<code>http://localhost:3950/</code>) ekle.</span>
+</header>
+<main>
+  <section>
+    <h2>TikTok bağlantısı</h2>
+    <label for="user">Yayın yapan hesabın kullanıcı adı</label>
+    <input id="user" placeholder="@kullaniciadi" autocomplete="off">
+    <label for="key">Euler Stream API anahtarı (isteğe bağlı)</label>
+    <input id="key" type="password" placeholder="Boş bırakılabilir" autocomplete="off">
+    <div class="row"><button class="primary" id="btnConnect">Bağlan</button><button id="btnDisconnect">Durdur</button></div>
+    <div class="status" id="status"><b>Kapalı</b> <span></span></div>
+    <p class="small">Önce TikTok'ta yayını başlat, sonra Bağlan'a bas. Yayın kapalıyken 20 sn'de bir tekrar denenir.</p>
+    <dl><dt>TikTok gecikmesi</dt><dd id="gLag">—</dd><dt>İzleyici</dt><dd id="gViewers">—</dd></dl>
+  </section>
+
+  <section>
+    <h2>Sefer durumu</h2>
+    <dl>
+      <dt>Oyun ekranı</dt><dd id="gScreen">Açık değil</dd>
+      <dt>Sefer / aşama</dt><dd id="gAsama">—</dd>
+      <dt>Görev</dt><dd id="gGorev">—</dd>
+      <dt>Kaynaklar</dt><dd id="gRes">—</dd>
+      <dt>Surlar</dt><dd id="gSur">—</dd>
+      <dt>Asker (aktif)</dt><dd id="gOyuncu">—</dd>
+      <dt>Padişah</dt><dd id="gPad">—</dd>
+      <dt>Sadrazam</dt><dd id="gSad">—</dd>
+      <dt>Beğeni / hedef</dt><dd id="gBeg">—</dd>
+      <dt>Soru / oylama</dt><dd id="gSoru">—</dd>
+      <dt>Sesli anons</dt><dd id="gAnons">—</dd>
+      <dt>Sefer süresi</dt><dd id="gSure">—</dd>
+    </dl>
+    <label>İlk 5 (XP)</label><ol id="gTop"><li class="small">—</li></ol>
+    <div class="grp">
+      <h2>Oyun kontrolü</h2>
+      <div class="row"><button data-ctl="basla">Seferi şimdi başlat</button><button data-ctl="sonraki">Sonraki aşamaya geç</button></div>
+      <div class="row"><button id="btnSound" class="on">Efektler açık</button><button id="btnMusic" class="on">Müzik açık</button>
+        <label style="display:flex;align-items:center;gap:6px;margin:0">Müzik <input id="musicVol" type="range" min="0" max="100" value="40" style="width:110px"></label></div>
+      <div class="row"><button id="btnAnons" class="on">Sesli anons açık</button>
+        <label style="display:flex;align-items:center;gap:6px;margin:0">Sefer süresi <select id="hizli" style="width:auto"><option value="otomatik">Otomatik (izleyiciye göre)</option><option value="hizli">Hızlı (~20 dk)</option><option value="normal">Normal (45-60 dk)</option></select></label></div>
+      <div class="row"><button class="danger" id="btnYeni">Seferi baştan başlat</button><button class="danger" data-ctl="rutbeSifirla">Rütbeleri sıfırla</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Yayıncı düğmeleri (gerçek oyunu etkiler)</h2>
+    <label>Ferman: 60 sn içinde</label>
+    <div class="row"><button data-ferman="fermanBegeni|300">300 beğeni</button><button data-ferman="fermanBegeni|500">500 beğeni</button><button data-ferman="fermanBegeni|1000">1000 beğeni</button></div>
+    <div class="row"><button data-ferman="fermanYorum|30">30 yorum</button><button data-ferman="fermanYorum|50">50 yorum</button><button data-ferman="fermanYorum|100">100 yorum</button></div>
+    <label>Anlık</label>
+    <div class="row"><button data-ctl="soru">Tarih sorusu sor</button><button data-ctl="oylama">Kapı oylaması (kuşatma)</button><button data-ctl="fisek">Havai fişek</button><button data-ctl="tehdit">Düşman hamlesi</button></div>
+    <p class="small">Ferman ekranda görev olarak çıkar; başka görev varken verilemez. Soru 30 sn sürer, ilk doğru cevap +50 puan alır.</p>
+  </section>
+
+  <section>
+    <h2>Deneme (sahte olaylar)</h2>
+    <p class="small" style="margin-top:0">TikTok'a hiçbir şey gönderilmez, sadece oyun ekranına gider.</p>
+    <label>Katılım</label>
+    <div class="row"><button data-sim="join1">1 kişi KATIL</button><button data-sim="join10">10 kişi KATIL</button><button data-sim="join40">40 kişi KATIL</button></div>
+    <label>Yorumlar</label>
+    <div class="row"><button data-sim="genel">Genel yorum</button><button data-sim="kom:yeniceri">HÜCUM (Yeniçeri)</button><button data-sim="kom:topcu">ATEŞ (Topçu)</button><button data-sim="kom:lagimci">KAZ (Lağımcı)</button><button data-sim="kom:denizci">ÇEK (Denizci)</button><button data-sim="yagmur">Yorum yağmuru (10 sn)</button></div>
+    <label>Beğeni</label>
+    <div class="row"><button data-sim="like">15 beğeni</button><button data-sim="likeRain">Beğeni yağmuru (Mehter)</button></div>
+    <label>Giriş, takip, paylaşım, soru</label>
+    <div class="row"><button data-sim="uye">5 kişi yayına girdi</button><button data-sim="takip">Takip</button><button data-sim="paylas">Paylaşım</button><button data-sim="cevap">Soruya doğru cevap</button><button data-sim="oy">Kapı oyları</button></div>
+    <label>Hediye (tek hediyenin jeton değeri)</label>
+    <div class="row"><button data-gift="1|Gül">1 Ekmek</button><button data-gift="5|Parmak kalp">5 Şerbet</button><button data-gift="10|Kalp">10 Hekim</button><button data-gift="30|Donut">30 Barut</button><button data-gift="100|Konfeti">100 Şahi</button><button data-gift="500|Galaksi">500 Ferman</button></div>
+    <div class="grp">
+      <h2>Spam testi ve demo</h2>
+      <div class="row"><button data-sim="spam">Aynı kişi 50 yorum + 500 beğeni</button><button id="btnDemo">Otomatik demo</button></div>
+      <p class="small">Beklenen: aynı kişinin yorum katkısı 2 sn'de bir sayılır, beğenisi dakikada en fazla 300 sayılır.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Kurallar (oyunda da döner)</h2>
+    <ol id="rules"></ol>
+    <div class="grp"><h2>Hediye etkileri</h2><ol id="gifts"></ol></div>
+  </section>
+
+  <section class="wide"><h2>Son seferler (katılım ölçümü)</h2><div id="stat" class="small">Henüz biten sefer yok.</div></section>
+  <section class="wide"><h2>Olay günlüğü</h2><div id="log"></div></section>
+</main>
+<script src="ayarlar.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

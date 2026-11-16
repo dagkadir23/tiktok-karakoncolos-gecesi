@@ -1,0 +1,16 @@
+{
+  "name": "karakoncolos-gecesi",
+  "version": "0.1.0",
+  "description": "TikTok LIVE ortak savunma oyunu: köyü sabaha kadar folklor canavarlarına karşı koru (1080x1920)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.170.0",
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.23.0"
+  },
+  "private": true
+}
