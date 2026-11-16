@@ -38,6 +38,15 @@ Gece beş bölümden ve on dalgadan oluşur. Her bölüm sinematik bir kartla a�
 - Boss canı = belirli saniye × tahmini hasar (Al Karısı 110, Tepegöz 170, Karakoncolos 190 sn). Hediyeler, beğeni (harlı ateş) ve bilmeceler bu süreyi kısaltır.
 - Böylece 3 kişilik yayında da 50 kişilik yayında da gerilim olur. Sayılar `public/ayarlar.js` içinde.
 
+## Yeni gelen izleyiciyi tutmak (ilk 30 saniye)
+İlk canlı denemede gelenler hemen gidiyordu. TikTok'ta karar 2-3 saniyede veriliyor; o yüzden:
+- **Otomatik çite çıkma:** Yayına giren herkesin avatarlı bekçisi KATIL yazmasına gerek kalmadan çitte belirir ve atmaya başlar (`giris.otomatik`).
+- **Adıyla karşılama:** "HOŞ GELDİN AYŞE · Bekçin çitte!" bandı + sesli "Hoş geldin Ayşe!" (7 sn'de bir; kullanıcı adındaki rakam/alt çizgi atılır).
+- **İlk canavar anı:** Yeni gelenin bekçisi ilk 25 sn "çaylak" atışlarıyla en zayıf canavarı hedefler; devirince "AYŞE İLK CANAVARINI DEVİRDİ!" bandı, sesli kutlama ve yakın çekim.
+- **YENİ halkası:** Yeni gelenin avatarı 30 sn yeşil nabız halkası ve "YENİ" etiketiyle görünür kalır.
+- **Beğenen de oynar:** Her 10 beğeni ocaktan ateş oku; 30 kez beğenen kendiliğinden çite çıkar.
+- **Yayıncı yardımcısı:** Panelin en üstünde "Şimdi söyle" kutusu o anki duruma göre söylenecek cümleyi verir; son ev, boss, bilmece gibi anlarda uyarı sesi çalar. Yayıncının sesi yayında olursa TikTok "dönen ekran" saymaz.
+
 ## İzleyici ne yapar
 - **Yorumda "katıl":** Avatarıyla çitin üstünde bir bekçi olur ve kendiliğinden sapan atar.
 - **Her yorum:** Bekçisi güçlü bir atış yapar (kişi başı 2 sn'de bir). Yorum, karakterinin üstünde balon olarak çıkar.

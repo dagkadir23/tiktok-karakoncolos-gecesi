@@ -126,6 +126,9 @@ window.KARA = {
 
   // ================= KATILIM =================
   hosgeldin: { aralik: 3, bekleSure: 25 },
+  // Yayına giren izleyici: KATIL yazmasına gerek kalmadan bekçisi çite çıkar, adıyla karşılanır,
+  // ilk 25 sn "çaylak" atışlarıyla en zayıf canavarı hedefler → kısa sürede ilk canavarını devirir.
+  giris: { otomatik: true, sesAralik: 7, caylakSure: 25, caylakAtis: 1.6, caylakHasar: 2, yeniHalka: 30 },
   anons: { acik: true, aralik: 4 },
   odak: { sure: 3.2, bekleme: 1.5 },
   aktifPencere: 120,          // son 2 dk'da bir şey yapan "aktif" sayılır

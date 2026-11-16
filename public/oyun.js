@@ -137,7 +137,7 @@ function muhtarJeton() {
 }
 
 // ================= OYUNCU =================
-function katil(u) {
+function katil(u, kaynak) {
   let p = G.oyuncular[u.id];
   if (katilmis(p)) { p.ad = u.name; p.avatar = u.avatar || p.avatar; return p; }
   if (!p) { p = G.oyuncular[u.id] = { id: u.id, ad: u.name, avatar: u.avatar || '', xp: 0, sxp: 0, son: now(), katildi: G.gece }; }
@@ -146,7 +146,7 @@ function katil(u) {
   xpVer(p, A.xp.katil);
   if (V.davet) V.davet.delete(u.id);
   const un = unvanAdi(p);
-  bildir(`${un ? un + ' ' : ''}${kisalt(u.name, 16)} çite çıktı`, un ? C.altin : C.yesil, 2.6);
+  if (kaynak !== 'giris') bildir(`${un ? un + ' ' : ''}${kisalt(u.name, 16)} çite çıktı`, un ? C.altin : C.yesil, 2.6);
   ses.katil();
   const kk = kalici(p), bugun = today(), dun = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   if (kk.sonGun !== bugun) {
@@ -159,6 +159,11 @@ function katil(u) {
   }
   istat(p);
   return p;
+}
+// Sesli anons için okunabilir ad: alt çizgi/rakam/emoji atılır, çok uzun ya da harfsizse boş döner
+function sesAd(ad) {
+  const s = String(ad || '').replace(/[_\.\-]+/g, ' ').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü ]/g, '').replace(/\s+/g, ' ').trim().split(' ')[0] || '';
+  return s.length >= 2 && s.length <= 14 ? s : '';
 }
 function renkOf(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['#b85c3c', '#3c7cb8', '#5c9a4a', '#a8763a', '#8a4fa0', '#3a9a94', '#b84a6a', '#6a7ab8'][h % 8]; }
 function balon(id, metin) { metin = String(metin || '').replace(/\s+/g, ' ').trim(); if (!metin) return; V.balon.set(id, { metin: kisalt(metin, 24), t: 0 }); }
@@ -208,7 +213,16 @@ function olum(c, p, kaynak) {
   V.olumler = (V.olumler || []).filter(t => now() - t < 5000); V.olumler.push(now());
   if (V.olumler.length >= 5 && (!V.seri || V.olumler.length > V.seri.n || V.seri.t > 2.2)) { V.seri = { n: V.olumler.length, t: 0 }; if (V.olumler.length % 5 === 0) ses.basari(); }
   const tip = A.bosslar[c.tur] || A.canavarlar[c.tur];
-  if (p) { xpVer(p, tip.xp * A.xp.oldurme); defter(p).oldurme++; }
+  if (p) {
+    xpVer(p, tip.xp * A.xp.oldurme); defter(p).oldurme++;
+    const kk = kalici(p); kk.av = (kk.av || 0) + 1;
+    if (defter(p).oldurme === 1 && p.girisT && now() - p.girisT < 180000) {   // yeni gelenin ilk canavarı: kişisel an
+      seritEkle({ tur: 'ilkav', p, n: kk.av });
+      const ad = sesAd(p.ad);
+      if (now() - (V.ilkAvSesT || 0) > 5000) { V.ilkAvSesT = now(); ses.anons(`${ad || 'Yeni bekçimiz'} ilk canavarını devirdi!`); }
+      odakla(p, 'İlk canavar', 7);
+    }
+  }
   if (c.boss) {
     ses.olum(true); ses.anons(`${tip.ad} yıkıldı!${p ? ' Son vuruş ' + p.ad + '!' : ''}`, true);
     V.bossYikildi = { ad: tip.ad, p, t: 0 };
@@ -522,6 +536,14 @@ function savunmaGuncelle(dt) {
   if (V.npcT <= 0) { V.npcT = A.npcAtes.aralik; const h = onCanavar(); if (h) for (let i = 0; i < 2; i++) { S3.atis(S3.npcPos(i), h.id, 'tas'); hasarVer(h, A.npcAtes.hasar, null, 'npc'); } }
   // katılan herkes kendiliğinden atar (görsel atış sayısı sınırlı, hasar korunur)
   if (V.sersem > 0) { V.sersem -= dt; return; }
+  const GI = A.giris;
+  for (const p of Object.values(G.oyuncular)) {
+    if (!p.girisT || !katilmis(p) || now() - p.girisT > GI.caylakSure * 1000) continue;
+    p.caylakAcc = (p.caylakAcc || 0) + dt * GI.caylakAtis;
+    if (p.caylakAcc < 1) continue; p.caylakAcc -= 1;
+    let h = null; for (const c of G.canavarlar) if (c.hp > 0 && !c.boss && (!h || c.hp < h.hp)) h = c;
+    if (h) atisYap(p, h, A.bekciAtes.hasar * GI.caylakHasar, 'tas');
+  }
   const ak = aktifOyuncular();
   if (!ak.length) return;
   const hiz = ak.length / A.bekciAtes.aralik * (G.haberciT > 0 ? 2 : 1);           // atış/sn
@@ -679,7 +701,7 @@ function yildizPatlat(p) {
 // ================= BANTLAR (hoş geldin, hediye, KATIL çağrısı) =================
 function seritEkle(o) {
   V.serit = V.serit || [];
-  if (o.tur === 'hediye' || o.tur === 'kombo') { V.serit.unshift(o); if (V.serit.length > 6) V.serit.length = 6; return; }
+  if (o.tur === 'hediye' || o.tur === 'kombo' || o.tur === 'ilkav') { V.serit.unshift(o); if (V.serit.length > 6) V.serit.length = 6; return; }
   if (V.serit.length > 6) return;
   if (o.tur === 'davet') {
     const bekleyen = V.serit.filter(x => x.tur === 'davet');
@@ -945,6 +967,13 @@ function olay(e) {
     V.davet = V.davet || new Map(); V.karsilandi = V.karsilandi || new Set();
     if (V.karsilandi.has(u.id)) return;
     V.karsilandi.add(u.id); if (V.karsilandi.size > 3000) V.karsilandi = new Set();
+    if (A.giris.otomatik) {
+      p = katil(u, 'giris'); p.girisT = now(); p.son = now();
+      seritEkle({ tur: 'davet', id: u.id, ad: u.name, avatar: u.avatar, oto: true });
+      const ad = sesAd(u.name);
+      if (now() - (V.girisSesT || 0) > A.giris.sesAralik * 1000) { V.girisSesT = now(); ses.anons(ad ? `Hoş geldin ${ad}! Bekçin çitte!` : 'Hoş geldin! Bekçin çitte!'); }
+      return;
+    }
     V.davet.set(u.id, { ad: u.name, avatar: u.avatar, t: now() });
     if (V.davet.size > 3) V.davet.delete(V.davet.keys().next().value);
     seritEkle({ tur: 'davet', id: u.id, ad: u.name, avatar: u.avatar });
@@ -1333,11 +1362,14 @@ function etiketler(dt) {
   // koltuktakiler her zaman (avatar + ad), diğerleri son 5 sn'de bir şey yaptıysa küçük avatar
   const ozel = [G.koltuk.muhtar, ...G.koltuk.heyet].filter(Boolean);
   const cizilen = new Set();
-  const yeniler = Object.values(G.oyuncular).filter(p => katilmis(p) && !ozel.includes(p.id) && now() - p.son < 5000).sort((a, b) => b.son - a.son).slice(0, 10);
+  const yeniMi = (p) => p.girisT && now() - p.girisT < A.giris.yeniHalka * 1000;
+  const yeniler = Object.values(G.oyuncular).filter(p => katilmis(p) && !ozel.includes(p.id) && (now() - p.son < 5000 || yeniMi(p))).sort((a, b) => b.son - a.son).slice(0, 12);
   for (const p of yeniler) {
     const k = S3.ekranKonum(p.id); if (!k || k.y < 420 || k.y > 1100) continue;
-    const r = k.sira === 0 ? 19 : 16;
-    avatar(p, k.x, k.y - r - 4, r, 'rgba(242,232,213,.9)'); cizilen.add(p.id);
+    const yeni = yeniMi(p), r = yeni ? 22 : k.sira === 0 ? 19 : 16;
+    if (yeni) { ctx.save(); ctx.globalAlpha = 0.45 + Math.sin(V.t * 6) * 0.25; ctx.strokeStyle = C.yesil; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(k.x, k.y - r - 4, r + 7, 0, 7); ctx.stroke(); ctx.restore(); }
+    avatar(p, k.x, k.y - r - 4, r, yeni ? C.yesil : 'rgba(242,232,213,.9)'); cizilen.add(p.id);
+    if (yeni) { const tw = genislik('YENİ', 18, 900) + 14; panel(k.x - tw / 2, k.y + 2, tw, 24, 8, 'rgba(26,62,24,.95)', C.yesil); yaz('YENİ', k.x, k.y + 20, 18 + 2, '#e8ffd8', 900, 'center'); }
   }
   for (const id of ozel) {
     const p = G.oyuncular[id]; if (!p) continue;
@@ -1472,7 +1504,7 @@ function katilDugme(cx, cy, size, a = 1) {   // nabız gibi atan [KATIL] rozeti
 function seritCiz(ust, dt) {
   if (!V.serit || !V.serit.length || perde()) return ust;
   const o = V.serit[0]; o.t = (o.t || 0) + dt;
-  const S = o.tur === 'hediye' || o.tur === 'muhtar' ? 3.0 : o.tur === 'cta' ? 3.6 : o.tur === 'kombo' ? 2.8 : A.davet.serit;
+  const S = o.tur === 'hediye' || o.tur === 'muhtar' || o.tur === 'ilkav' ? 3.0 : o.tur === 'cta' ? 3.6 : o.tur === 'kombo' ? 2.8 : A.davet.serit;
   if (o.t > S) { V.serit.shift(); return ust; }
   const giris = Math.min(1, o.t / 0.28), e = 1 - Math.pow(1 - giris, 3), cikis = Math.min(1, (S - o.t) / 0.3);
   const x = 40 - (1 - e) * W, w = W - 80, h = 118, y = Math.max(ust + 6, 398);
@@ -1484,6 +1516,7 @@ function seritCiz(ust, dt) {
       avatar(o, x + 72, y + h / 2, 42, '#fff');
       const ad = `HOŞ GELDİN ${kisalt(o.ad, 14).toLocaleUpperCase('tr-TR')}${o.ek ? ` ve ${o.ek} kişi` : ''}`;
       yaz(ad, x + 132, y + 48, sigdir(ad, w - 160, 32, 900), '#fff', 900);
+      if (o.oto) { const s2 = 'Bekçin çitte! Yorum yaz, okun canavara uçsun'; yaz(s2, x + 132, y + 92, sigdir(s2, w - 160, 27, 700), '#ffe7c4', 700, 'left', SANS, 'middle'); ctx.restore(); return y + h + 8; }
       ctx.font = `700 27px ${SANS}`; const w1 = ctx.measureText('Yorumlara ').width;
       yaz('Yorumlara ', x + 132, y + 92, 27, '#ffe7c4', 700, 'left', SANS, 'middle');
       const dw = katilDugme(x + 132 + w1 + 52, y + 91, 26);
@@ -1496,17 +1529,18 @@ function seritCiz(ust, dt) {
       yaz(' YAZ, OYUNA GİR!', bx + dw, y + 48, 40, '#fff', 900, 'left', SANS, 'middle');
       yaz(kat ? `Çitte ${kat} bekçi var · sen de gel, köyü koru` : 'İlk bekçi sen ol, köyü koru', W / 2, y + 96, 25, '#ffe7c4', 700, 'center', SANS, 'middle');
     }
-  } else if (o.tur === 'takip' || o.tur === 'paylasim' || o.tur === 'muhtar' || o.tur === 'kombo') {
+  } else if (o.tur === 'takip' || o.tur === 'paylasim' || o.tur === 'muhtar' || o.tur === 'kombo' || o.tur === 'ilkav') {
     const S2 = {
       takip: { zemin: 'rgba(16,58,70,.96)', kenar: '#9fe2ec', renk: '#cfeff4', ust: `${kisalt(o.p.ad, 16)} köye fener astı`, alt: 'Takip için sağ ol · fenerin çitte yanıyor, vuruşlar güçlendi' },
       paylasim: { zemin: 'rgba(26,62,24,.96)', kenar: '#b6e89a', renk: '#dff5d0', ust: `HABERCİ: ${kisalt(o.p.ad, 14)}`, alt: `Köyü haber verdi! ${A.haberciSure} sn bütün bekçiler iki kat hızlı` },
       muhtar: { zemin: 'rgba(42,24,10,.96)', kenar: C.altin, renk: '#f8e2a0', ust: `MUHTAR ${kisalt(o.p.ad, 14).toLocaleUpperCase('tr-TR')}`, alt: `“${o.metin}”` },
       kombo: { zemin: 'rgba(70,26,6,.96)', kenar: '#ffb060', renk: '#ffe0b8', ust: `OK YAĞMURU ×${o.n}`, alt: `${kisalt(o.p.ad, 16)} peş peşe Gül gönderdi, gökten ok yağıyor` },
+      ilkav: { zemin: 'rgba(26,62,24,.96)', kenar: '#b6e89a', renk: '#dff5d0', ust: `${kisalt(o.p.ad, 14).toLocaleUpperCase('tr-TR')} İLK CANAVARINI DEVİRDİ!`, alt: o.n > 1 ? `Toplam ${o.n} canavar · yorum yaz, okun büyüsün` : 'Hoş geldin bekçi · yorum yaz, okun büyüsün' },
     }[o.tur];
     panel(x, y, w, h, 24, S2.zemin, S2.kenar);
     avatar(o.p, x + 72, y + h / 2, 42, S2.kenar);
     if (o.tur === 'muhtar') kalpak(x + 72, y + h / 2 - 38, 46);
-    yaz(S2.ust, x + 132, y + 48, sigdir(S2.ust, w - 160, o.tur === 'kombo' ? 36 : 30, 900, o.tur === 'kombo' ? SERIF : SANS), o.tur === 'kombo' ? C.ates : '#fff', 900, 'left', o.tur === 'kombo' ? SERIF : SANS);
+    yaz(S2.ust, x + 132, y + 48, sigdir(S2.ust, w - 160, o.tur === 'kombo' ? 36 : 30, 900, o.tur === 'kombo' ? SERIF : SANS), o.tur === 'kombo' ? C.ates : o.tur === 'ilkav' ? '#e8ffd8' : '#fff', 900, 'left', o.tur === 'kombo' ? SERIF : SANS);
     yaz(S2.alt, x + 132, y + 92, sigdir(S2.alt, w - 160, 25, 700), S2.renk, 700, 'left', SANS, 'middle');
   } else {
     const p = o.p, buyuk = A.hediyeler.indexOf(o.h) >= 3;
@@ -1530,7 +1564,8 @@ function ipucuSeridi(dt) {
   V.ipucuT += dt;
   const H_ = A.hediyeler;
   const mesajlar = [
-    [{ t: 'KATIL', r: C.ates }, { t: ' yaz, çitte yerini al · Beğeni ', r: C.krem }, { t: '= ocağa odun', r: C.ates }],
+    A.giris.otomatik ? [{ t: 'Yorum yaz', r: C.ates }, { t: ', okun canavara uçsun · Beğeni ', r: C.krem }, { t: '= ocağa odun', r: C.ates }]
+      : [{ t: 'KATIL', r: C.ates }, { t: ' yaz, çitte yerini al · Beğeni ', r: C.krem }, { t: '= ocağa odun', r: C.ates }],
     ...[[0, 1], [2, 3], [4, 5], [6, 7]].map(([a, b]) => [
       { h: H_[a] }, { t: `${H_[a].hediye} `, r: C.altin }, { t: `→ ${H_[a].ad}     `, r: C.krem },
       { h: H_[b] }, { t: `${H_[b].hediye} `, r: C.altin }, { t: `→ ${H_[b].ad}`, r: C.krem }]),
@@ -1813,6 +1848,34 @@ function ozetKaydet() {
 }
 requestAnimationFrame(kare);
 
+// ================= YAYINCI YARDIMCISI (panelde "ŞİMDİ SÖYLE") =================
+const GENEL_IPUCU = [
+  'Yayına giren herkesin bekçisi kendiliğinden çite çıkıyor, yorum yazanın oku büyüyor!',
+  'Rengini seçmek için yorumlara "renk mavi" ya da "renk kırmızı" yazın!',
+  'Her 10 beğeni ocaktan bir ateş oku çıkarıyor, beğenileri görmek istiyorum!',
+  'Gül ateşli ok, Donut çoban köpeği, El kalpleri pehlivan getiriyor köye!',
+  'Takip edenin adıyla çite fener asılıyor, paylaşan Haberci oluyor!',
+  'Gecenin birincisi Muhtar oluyor, kalpağı ona!',
+];
+function yayinciIpucu() {
+  const b = bossCanavar();
+  if (G.durum === 'toplanma') return { o: 1, m: 'KATIL yazın, gece başlıyor! Renginizi seçmek için "renk mavi" yazın.' };
+  if (G.durum === 'safak') return G.sonuc && G.sonuc.dustu ? { o: 3, m: `Köy düştü! ${G.dalga + 1}. dalgaya kadar dayandık. Rövanşta geri alacağız, kalın!` } : { o: 2, m: `Şafak söktü! ${G.evler} ev kurtuldu. Gecenin kahramanlarına teşekkürler!` };
+  if (G.kurtarma) return { o: 3, m: `SON EV! Köyü kurtarmak için ${Math.max(0, G.kurtarma.hedef - G.kurtarma.puan)} puan kaldı, ${Math.ceil(G.kurtarma.kalan)} saniye! Beğeni, yorum, her şey sayılıyor!` };
+  if (G.evler <= A.kayip.tehlikeEv && G.durum === 'dalga') return { o: 3, m: `Köyde sadece ${G.evler} ev kaldı! Çiti tutun, beğenilerle ocağı harlayın!` };
+  if (G.bilmece) { const q = A.bilmeceler[G.bilmece.i]; return { o: 2, m: `Bilmece: ${q.s} Bilen yorumlara yazsın! (Cevap: ${q.g})` }; }
+  if (G.oylama) return { o: 2, m: 'Hangi yolu tutalım? 1, 2 ya da 3 yazın!' };
+  if (G.sandik && !G.sandik.kazanan) return { o: 2, m: `Hazine sandığı! İlk "${G.sandik.kelime}" yazan kapıyor!` };
+  if (G.gorev) return { o: 2, m: `Muhtarın çağrısı: ${Math.max(0, G.gorev.hedef - G.gorev.puan)} ${G.gorev.tur === 'begeni' ? 'beğeni' : 'yorum'} kaldı, ${Math.ceil(G.gorev.kalan)} saniye!` };
+  if (b && b.tur === 'alkarisi' && b.gorunur === false) return { o: 3, m: 'Al Karısı görünmez! Ocağı harlamadan vuramıyoruz, beğenileri görmek istiyorum!' };
+  if (b && b.tur === 'tepegoz' && b.gozAcik) return { o: 3, m: "Tepegöz'ün gözü açıldı! Şimdi yorum yazın, üç kat vuruyor!" };
+  if (b) return { o: 2, m: `${A.bosslar[b.tur].ad} köye geliyor! Hep birlikte vuralım, yorumlar ok oluyor!` };
+  if (G.ates < A.ates.sonuk && G.durum === 'dalga') return { o: 2, m: 'Ocak sönüyor! Beğenilerle odun atın, yoksa canavarlar hızlanıyor!' };
+  const yeni = Object.values(G.oyuncular).filter(p => p.girisT && now() - p.girisT < 12000).sort((a, b2) => b2.girisT - a.girisT)[0];
+  if (yeni) return { o: 1, m: `Hoş geldin ${yeni.ad}! Bekçin çitte, yorum yaz okun büyüsün!` };
+  return { o: 0, m: GENEL_IPUCU[Math.floor(Date.now() / 15000) % GENEL_IPUCU.length] };
+}
+
 // ================= SUNUCU =================
 function durumGonder() {
   if (!ws || ws.readyState !== 1) return;
@@ -1825,6 +1888,7 @@ function durumGonder() {
     ilk5: Object.values(O).filter(katilmis).sort((a, b2) => (b2.sxp || 0) - (a.sxp || 0)).slice(0, 5).map(p => ({ ad: p.ad, xp: Math.round(p.sxp || 0), rutbe: rutbeAdi(p) })),
     anonsSes: ses.trSes() ? ses.trSes().name : null, sureCarpan: G.sureCarpan, begeni: G.begeniToplam, kademe: begeniKademe().ad,
     bilmece: G.bilmece ? A.bilmeceler[G.bilmece.i].s : null, bilmeceCevap: G.bilmece ? A.bilmeceler[G.bilmece.i].c[0] : null,
+    yayinci: yayinciIpucu(),
     hediyeAdlari: Object.entries((G.stat && G.stat.hediyeAd) || {}).map(([ad, k]) => `${ad} (${k.coin} jeton) ×${k.n} → ${k.etki}`).slice(0, 12),
     oylama: G.oylama ? G.oylama.oy : null, gorev: G.gorev ? { ad: G.gorev.ad, yuzde: Math.round(G.gorev.puan / G.gorev.hedef * 100), kalan: Math.round(G.gorev.kalan) } : null }));
 }

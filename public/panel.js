@@ -36,8 +36,25 @@ function connect() {
 }
 connect();
 const DURUM = { toplanma: 'Toplanma', dalga: 'Dalga', mola: 'Mola', safak: 'Şafak' };
+// Yayıncı yardımcısı: önemli anda kısa uyarı sesi
+let uyariAcik = true, sonSoyle = '', sonOncelik = 0, ac = null;
+const paintUyari = () => { $('#btnUyari').textContent = uyariAcik ? 'Sesli uyarı açık' : 'Sesli uyarı kapalı'; $('#btnUyari').classList.toggle('on', uyariAcik); };
+$('#btnUyari').onclick = () => { uyariAcik = !uyariAcik; paintUyari(); };
+function bip(n) {
+  if (!uyariAcik) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.18; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.16); } } catch {}
+}
+function soyle(y) {
+  if (!y) return;
+  const kutu = $('#soyleKutu'), renk = y.o >= 3 ? '#b03a2e' : y.o === 2 ? '#b8862a' : y.o === 1 ? '#2f7a3a' : '#ddd3c2';
+  kutu.style.borderColor = renk; kutu.style.background = y.o >= 3 ? '#fbeceb' : y.o === 2 ? '#fbf3e2' : '#fff';
+  if (y.m !== sonSoyle) { $('#soyle').textContent = y.m; if (y.o >= 2 && (y.o > sonOncelik || y.m.slice(0, 12) !== sonSoyle.slice(0, 12))) bip(y.o >= 3 ? 3 : 1); sonSoyle = y.m; }
+  sonOncelik = y.o;
+}
 function show(d) {
   lastGame = Date.now(); $('#gScreen').textContent = 'Açık';
+  soyle(d.yayinci);
   $('#gAsama').textContent = `${d.gece}. gece · ${d.bolum} · ${DURUM[d.durum]}${d.durum === 'dalga' || d.durum === 'mola' ? ` ${d.dalga}/${d.dalgaN}` : ''} (${Math.floor(d.sure / 60)} dk ${d.sure % 60} sn)`;
   $('#gCanavar').textContent = `${d.canavar} sahnede · ${d.kuyruk} bekliyor` + (d.boss ? ` · ${d.boss.ad} ${d.boss.hp}/${d.boss.max}` : '');
   $('#gCit').textContent = A.yollar.map((y, i) => `${y} %${d.cit[i]}`).join(' · ');
