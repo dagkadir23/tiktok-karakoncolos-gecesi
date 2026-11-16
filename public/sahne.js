@@ -25,6 +25,30 @@ const TEX = {
   isik: yumusakTex('rgba(255,236,190,1)', 1), ay: yumusakTex('rgba(220,232,255,1)', 18), mavi: yumusakTex('rgba(150,200,255,1)'),
 };
 
+// Mermiler: ortak geometri ve malzeme (her atışta yeni geometri üretilmez → bellek birikmez)
+const MERMI = (() => {
+  const sap = new THREE.CylinderGeometry(0.035, 0.035, 1.1, 5); sap.rotateX(Math.PI / 2);
+  const uc = new THREE.ConeGeometry(0.11, 0.34, 6); uc.rotateX(Math.PI / 2); uc.translate(0, 0, 0.7);
+  const iz = new THREE.ConeGeometry(0.13, 2.0, 8, 1, true); iz.rotateX(-Math.PI / 2); iz.translate(0, 0, -1.4);
+  const top = new THREE.SphereGeometry(0.32, 8, 6);
+  const sapMat = new THREE.MeshBasicMaterial({ color: '#4a3020' });
+  const tur = (ucRenk, izRenk, isik, olcek) => ({
+    uc: new THREE.MeshBasicMaterial({ color: ucRenk, fog: false }),
+    iz: new THREE.MeshBasicMaterial({ color: izRenk, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    isik: new THREE.SpriteMaterial({ map: TEX.ates, color: izRenk, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    isikBoy: isik, olcek,
+  });
+  return {
+    sap, uc, iz, top, sapMat,
+    bekci: tur('#ffd08a', '#ff9a40', 1.1, 1.0),
+    yorum: tur('#fff6d8', '#ffd060', 1.9, 1.45),
+    ok: tur('#ffc070', '#ff8a30', 1.5, 1.9),
+    kartopu: { top: new THREE.MeshStandardMaterial({ color: '#eef4ff', roughness: 0.8, flatShading: true }) },
+  };
+})();
+function dispose(o) { o.traverse(x => { if (x.geometry && !x.geometry.userData.ortak) x.geometry.dispose(); }); }
+for (const g of [MERMI.sap, MERMI.uc, MERMI.iz, MERMI.top]) g.userData.ortak = true;
+
 function gokyuzu() {
   const u = { ust: { value: new THREE.Color('#05080f') }, ufuk: { value: new THREE.Color('#1b2640') }, alt: { value: new THREE.Color('#0d1220') } };
   const m = new THREE.ShaderMaterial({
@@ -72,6 +96,7 @@ export class Sahne {
     this.bekciKur();
     this.karKur();
     this.statikBirlestir();
+    this.gozlerKur();
   }
 
   // Hareket etmeyen nesneleri (ağaç, kaya, ev, kule, yan çitler) malzemeye göre tek parçada birleştir:
@@ -178,7 +203,7 @@ export class Sahne {
 
   karKur() {
     const N = 2600, pos = new Float32Array(N * 3), r = rnd(9);
-    for (let i = 0; i < N; i++) pos.set([(r() - 0.5) * 70, r() * 32, -40 + r() * 70], i * 3);
+    for (let i = 0; i < N; i++) pos.set([(r() - 0.5) * 70, r() * 32, -40 + r() * 54], i * 3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.kar = new THREE.Points(g, new THREE.PointsMaterial({ map: TEX.kar, color: '#ffffff', size: 0.32, transparent: true, opacity: 0.9, depthWrite: false }));
     this.scene.add(this.kar); this.karHiz = new Float32Array(N).map(() => 0.6 + r() * 0.8);
@@ -237,9 +262,15 @@ export class Sahne {
       gor.add(c.id);
       let o = this.canavar.get(c.id);
       if (!o) {
-        const yap = { hortlak: M.hortlak, kedi: M.kedi, gulyabani: M.gulyabani, alkarisi: M.alkarisi, tepegoz: M.tepegoz, karakoncolos: M.karakoncolos }[c.tur];
+        const yap = { hortlak: M.hortlak, kedi: M.kedi, gulyabani: M.gulyabani, yarasa: M.yarasa, alkarisi: M.alkarisi, tepegoz: M.tepegoz, karakoncolos: M.karakoncolos }[c.tur];
         if (!yap) continue;
-        const m = yap(c.seed || 1); m.position.set(c.x, 0, c.z); this.scene.add(m);
+        const m = yap(c.seed || 1); m.position.set(c.x, c.y || 0, c.z); this.scene.add(m);
+        this.gozIsik = this.gozIsik || {};
+        for (const g of m.userData.gozler) {
+          const renk = g.material.color.getHex();
+          const mt = this.gozIsik[renk] = this.gozIsik[renk] || new THREE.SpriteMaterial({ map: TEX.kivilcim, color: renk, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+          const sp = new THREE.Sprite(mt); const r = g.geometry.parameters.radius || 0.06; sp.scale.setScalar(r * (c.boss ? 9 : 11)); g.add(sp);
+        }
         o = { m, x: c.x, z: c.z, olum: 0, vur: 0 }; this.canavar.set(c.id, o);
         if (c.boss) this.duman(new THREE.Vector3(c.x, 1, c.z), 14, 5, 0x2a2638);
       }
@@ -255,7 +286,7 @@ export class Sahne {
       if (!o) { const m = b.tur === 'kopek' ? M.kopek(b.seed) : M.pehlivan(b.seed); m.position.set(b.x, 0, b.z); this.scene.add(m); o = { m }; this.birim.set(b.id, o); this.toz(new THREE.Vector3(b.x, 0.3, b.z), 8); }
       o.hedef = b;
     }
-    for (const [id, o] of this.birim) if (!gor.has(id)) { this.duman(o.m.position.clone().setY(1), 6, 2); this.scene.remove(o.m); this.birim.delete(id); }
+    for (const [id, o] of this.birim) if (!gor.has(id)) { this.duman(o.m.position.clone().setY(1), 6, 2); this.scene.remove(o.m); dispose(o.m); this.birim.delete(id); }
   }
   canavarEkran(id) {
     const o = this.canavar.get(id); if (!o || o.olum) return null;
@@ -283,20 +314,51 @@ export class Sahne {
     this.kivilcim(p, buyuk ? 40 : 10, 0xffe0a0, buyuk ? 12 : 6);
     if (buyuk) this.sarsinti = Math.max(this.sarsinti, 0.9);
   }
-  // Mermi: tas (sapan), ok (ateşli ok, adlı), yorum (güçlü taş + kıvılcım)
-  atis(bas, hedefId, tur = 'tas') {
-    const hp = this.canavarPos(hedefId); if (!bas || !hp) return;
-    let m;
-    if (tur === 'ok' || tur === 'ates') {
-      m = new THREE.Group();
-      const g = M.cyl(0.03, 0.03, 1.0, '#6b4a2c', 4); g.rotation.x = Math.PI / 2; m.add(g);
-      const uc = M.sph(0.13, '#ffb04a', 6, 4, { e: '#ff8a2a', ei: 3 }); uc.position.z = 0.5; uc.castShadow = false; m.add(uc);
-    } else {
-      m = M.sph(tur === 'yorum' ? 0.16 : 0.1, tur === 'yorum' ? '#e9e2d0' : '#8c8478', 5, 4); m.castShadow = false;
-    }
+  // Atış: bekci (otomatik), yorum (büyük altın ok), ok (hediye: dev ateş oku). Uçuş süresini döndürür.
+  atis(bas, hedefId, tur = 'bekci') {
+    const hp = this.canavarPos(hedefId); if (!bas || !hp) return 0;
+    const T = MERMI[tur] || MERMI.bekci;
+    const m = new THREE.Group();
+    m.add(new THREE.Mesh(MERMI.sap, MERMI.sapMat), new THREE.Mesh(MERMI.uc, T.uc), new THREE.Mesh(MERMI.iz, T.iz));
+    const isik = new THREE.Sprite(T.isik); isik.scale.setScalar(T.isikBoy); isik.position.z = 0.6; m.add(isik);
+    m.scale.setScalar(T.olcek);
     m.position.copy(bas); this.scene.add(m);
     const mesafe = bas.distanceTo(hp);
-    this.mermiler.push({ m, bas: bas.clone(), hedefId, son: hp.clone(), t: 0, sure: clamp(mesafe / (tur === 'ok' ? 34 : 28), 0.35, 1.3), tepe: tur === 'ok' ? mesafe * 0.06 : mesafe * 0.12, tur });
+    const sure = clamp(mesafe / (tur === 'ok' ? 30 : 24), 0.45, 1.5);
+    this.mermiler.push({ m, bas: bas.clone(), hedefId, son: hp.clone(), t: 0, sure, tepe: mesafe * (tur === 'ok' ? 0.05 : 0.09), tur, ortak: true });
+    return sure;
+  }
+  // Gulyabani kar topu / taş fırlatır → çit bölümüne
+  firlat(canavarId, i) {
+    const o = this.canavar.get(canavarId); if (!o) return;
+    const bas = o.m.position.clone(); bas.y = (o.m.userData.boy || 3) * 0.95;
+    const son = new THREE.Vector3(YOL_X[i] + (Math.random() - 0.5) * 2, 1.2, CIT_Z - 0.4);
+    const k = new THREE.Mesh(MERMI.top, MERMI.kartopu.top); k.castShadow = true; k.position.copy(bas); this.scene.add(k);
+    this.mermiler.push({ m: k, bas, son, t: 0, sure: 1.1, tepe: 4, tur: 'kartopu', bolum: i, ortak: true });
+  }
+  tepin() {
+    this.sarsinti = Math.max(this.sarsinti, 1.3);
+    for (const x of YOL_X) for (let k = 0; k < 3; k++) this.toz(new THREE.Vector3(x + (Math.random() - 0.5) * 4, 0.3, CIT_Z - 1), 6);
+  }
+  odun(n) {   // beğeni: ocaktan kıvılcım fışkırır
+    const p = new THREE.Vector3(0, 1.6, 6.2);
+    for (let i = 0; i < Math.min(14, 3 + n / 3); i++) this.parcacik(TEX.kivilcim, p, { boy: 0.45, v: new THREE.Vector3((Math.random() - 0.5) * 3, 4 + Math.random() * 4, (Math.random() - 0.5) * 3), life: 1.1, buyu: 0.1, g: -3, parlak: true, op: 1, renk: 0xffb050 });
+  }
+  canavarUst(id) { const o = this.canavar.get(id); if (!o) return null; const p = o.m.position; return { x: p.x, y: p.y + (o.m.userData.boy || 2) * (o.m.scale.y || 1) + 0.4, z: p.z }; }
+  // Ormanın karanlığında yanıp sönen gözler (ekran hiç boş kalmasın)
+  gozlerKur() {
+    const sari = new THREE.SpriteMaterial({ map: TEX.kivilcim, color: '#ffcf5a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const kirmizi = new THREE.SpriteMaterial({ map: TEX.kivilcim, color: '#ff4a3a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    this.gozMat = [sari, kirmizi]; this.ormanGoz = [];
+    const r = rnd(41);
+    for (let i = 0; i < 30; i++) {
+      const g = new THREE.Group(), mt = r() < 0.65 ? sari : kirmizi, ara = 0.18 + r() * 0.1;
+      for (const s of [-1, 1]) { const sp = new THREE.Sprite(mt); sp.scale.setScalar(0.32); sp.position.x = s * ara; g.add(sp); }
+      if (r() < 0.6) { const s = r() < 0.5 ? -1 : 1; g.position.set(s * (10.5 + r() * 8), 0.8 + r() * 1.6, -6 - r() * 30); }
+      else g.position.set((r() - 0.5) * 28, 1 + r() * 1.6, -40 - r() * 8);
+      g.lookAt(this.camHedef.pos); g.visible = false;
+      this.scene.add(g); this.ormanGoz.push({ g, t: r() * 6, acik: false });
+    }
   }
   tuzSerp(x, z) {
     for (let i = 0; i < 70; i++) this.parcacik(TEX.tuz, new THREE.Vector3(x + (Math.random() - 0.5) * 3, 2.5, CIT_Z - 0.6), { boy: 0.35, v: new THREE.Vector3((Math.random() - 0.5) * 5, 2 + Math.random() * 3, -6 - Math.random() * 9), life: 1.4, buyu: 0.1, g: -7, parlak: true, op: 1, renk: 0xf4f8ff });
@@ -345,7 +407,7 @@ export class Sahne {
     u.ust.value.set('#05080f').lerp(new THREE.Color('#2c3f66'), sf);
     u.ufuk.value.set('#1b2640').lerp(new THREE.Color('#6a5a72'), Math.min(1, sf * 1.4)).lerp(new THREE.Color('#e7a06a'), Math.max(0, sf - 0.55) / 0.45).lerp(new THREE.Color('#5d6474'), tp * 0.6);
     this.scene.fog.color.copy(u.ufuk.value).lerp(new THREE.Color('#1b2640'), 0.25 * (1 - sf));
-    this.scene.fog.density = lerp(0.0105, 0.021, tp) * (1 - sf * 0.35);
+    this.scene.fog.density = lerp(0.0085, 0.018, tp) * (1 - sf * 0.35);
     this.yildizlar.material.opacity = 0.85 * (1 - sf) * (1 - tp * 0.8);
     this.aySp.material.opacity = 1 - sf * 0.7; this.hale.material.opacity = 0.35 * (1 - sf);
     this.gunes.material.opacity = Math.max(0, sf - 0.6) / 0.4; this.gunes.position.y = lerp(-40, 40, Math.max(0, sf - 0.6) / 0.4);
@@ -378,6 +440,10 @@ export class Sahne {
         k.rotation.z = lerp(k.rotation.z, hedefR, Math.min(1, dt * 4));
       });
     });
+    if (this.ormanGoz) {
+      this.gozMat.forEach(mt => { mt.opacity = 1 - sf; });
+      for (const e of this.ormanGoz) { e.t -= dt; if (e.t <= 0) { e.acik = !e.acik && sf < 0.8; e.t = e.acik ? 1.5 + Math.random() * 4 : 2 + Math.random() * 7; } e.g.visible = e.acik; if (e.acik) e.g.scale.y = (e.t % 2.3) < 0.12 ? 0.15 : 1; }
+    }
     this.bekciGuncelle(dt);
     this.canavarGuncelle(dt);
     this.birimGuncelle(dt);
@@ -394,20 +460,27 @@ export class Sahne {
       if (b.hedefId != null) { const hp = this.canavarPos(b.hedefId); if (hp) b.son.copy(hp); }
       const once = b.m.position.clone();
       b.m.position.lerpVectors(b.bas, b.son, k); b.m.position.y += Math.sin(k * Math.PI) * b.tepe;
-      if (b.tur === 'ok' || b.tur === 'ates') { b.m.lookAt(once.lerp(b.m.position, 2)); if (Math.random() < 0.6) this.parcacik(TEX.ates, b.m.position.clone(), { boy: 0.5, v: new THREE.Vector3(0, 0.3, 0), life: 0.3, buyu: 0.5, parlak: true, op: 0.9 }); }
-      if (b.tur === 'kaya') b.m.rotation.x += dt * 6;
+      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok') {
+        b.m.lookAt(once.lerp(b.m.position, 2));
+        if (b.tur === 'ok' && Math.random() < 0.7) this.parcacik(TEX.ates, b.m.position.clone(), { boy: 0.9, v: new THREE.Vector3((Math.random() - 0.5), 0.6, 0), life: 0.35, buyu: 0.6, parlak: true, op: 0.9 });
+      }
+      if (b.tur === 'kaya' || b.tur === 'kartopu') b.m.rotation.x += dt * 6;
       if (k >= 1) {
-        b.bitti = true; this.scene.remove(b.m);
+        b.bitti = true; this.scene.remove(b.m); if (!b.ortak) dispose(b.m);
         if (b.tur === 'kaya') { this.duman(b.son, 12, 3, 0x9a9ca6); this.toz(b.son, 14); this.sarsinti = Math.max(this.sarsinti, 0.8); if (this.onKaya) this.onKaya(b.bolum); }
-        else if (b.tur === 'ok' || b.tur === 'ates') this.kivilcim(b.son, 8, 0xffb060, 4);
-        else if (b.tur === 'yorum') this.kivilcim(b.son, 5, 0xfff1d0, 3);
+        else if (b.tur === 'kartopu') { this.toz(b.son, 16); this.sarsinti = Math.max(this.sarsinti, 0.35); if (this.onFirlat) this.onFirlat(b.bolum); }
+        else {
+          const buyuk = b.tur === 'ok' ? 2.2 : b.tur === 'yorum' ? 1.5 : 1;
+          this.kivilcim(b.son, Math.round(6 * buyuk), b.tur === 'yorum' ? 0xfff1c0 : 0xffb060, 3 + buyuk * 2);
+          this.parcacik(TEX.isik, b.son.clone(), { boy: 1.2 * buyuk, v: new THREE.Vector3(0, 0, 0), life: 0.22, buyu: 1.2, parlak: true, op: 0.9, renk: b.tur === 'yorum' ? 0xfff1c0 : 0xffa050 });
+        }
       }
     }
     this.mermiler = this.mermiler.filter(b => !b.bitti);
     // köy hücumu
     if (this.hucumcular) {
       for (const h of this.hucumcular) { h.t += dt; h.m.position.z -= h.hiz * dt * (h.t < 2.5 ? 1 : -1.4); const ud = h.m.userData; ud.body.position.y = Math.abs(Math.sin(h.t * 10)) * 0.12; ud.kolSag.rotation.x = -2.2 + Math.sin(h.t * 8) * 0.4; if (h.t > 2.5) h.m.rotation.y = 0; }
-      this.hucumcular = this.hucumcular.filter(h => { if (h.t > 4.6) { this.scene.remove(h.m); return false; } return true; });
+      this.hucumcular = this.hucumcular.filter(h => { if (h.t > 4.6) { this.scene.remove(h.m); dispose(h.m); return false; } return true; });
     }
     if (this.flas > 0) { this.flas = Math.max(0, this.flas - dt * 1.2); this.renderer.toneMappingExposure = 1.15 + this.flas * 1.6; }
     this.renderer.render(this.scene, this.cam);
@@ -433,12 +506,18 @@ export class Sahne {
       const m = o.m, ud = m.userData, c = o.hedef || {};
       if (o.olum) {
         o.olum += dt; m.position.y -= dt * 2.2; m.scale.multiplyScalar(1 - dt * 0.9);
-        if (o.olum > 1.1) { this.scene.remove(m); this.canavar.delete(id); }
+        if (o.olum > 1.1) { this.scene.remove(m); dispose(m); this.canavar.delete(id); }
         continue;
       }
       // konum (mantıktan gelen) — yumuşak
       const dx = c.x - m.position.x, dz = c.z - m.position.z;
-      m.position.x += dx * Math.min(1, dt * 6); m.position.z += dz * Math.min(1, dt * 6);
+      if (Math.abs(dx) > 3.5) {   // ışınlanma: eski ve yeni yerde duman
+        this.duman(m.position.clone().setY(2), 12, 3, 0x6a2030); m.position.x = c.x; this.duman(m.position.clone().setY(2), 12, 3, 0x6a2030);
+      } else m.position.x += dx * Math.min(1, dt * 6);
+      m.position.z += dz * Math.min(1, dt * 6);
+      m.position.y += ((c.y || 0) - m.position.y) * Math.min(1, dt * 10);
+      if (!c.boss) m.rotation.y += (clamp(dx * 1.5, -0.7, 0.7) - m.rotation.y) * Math.min(1, dt * 4);
+      if (ud.kanatlar) ud.kanatlar.forEach((k, i) => { k.rotation.z = (i ? -1 : 1) * Math.sin(t * 18 + ud.faz) * 0.9; });
       const yuruyor = !c.cit && !c.donmus;
       const hz = (c.hiz || 1) * (yuruyor ? 1 : 0.3);
       const sc = c.olcek || 1; if (Math.abs(m.scale.x - sc) > 0.01) m.scale.setScalar(sc);
@@ -454,9 +533,12 @@ export class Sahne {
         const v = Math.sin(o.vur * Math.PI);
         ud.kol.forEach((k, i) => { k.rotation.x = -0.5 - Math.max(0, v) * 1.6 * (i % 2 ? 1 : 0.6); });
         ud.body.rotation.x = Math.max(0, v) * 0.18;
+      } else if (c.firlat) {   // fırlatma: kollar başın üstünden savrulur
+        ud.kol.forEach(k => { k.rotation.x = -2.6 + Math.sin(t * 8) * 0.4; });
+        ud.body.rotation.x = -0.15;
       } else {
         ud.kol.forEach((k, i) => { k.rotation.x = (ud.suzul ? -0.9 : 0) + Math.sin(f + (i % 2 ? 0 : Math.PI)) * 0.35; });
-        ud.body.rotation.x = 0;
+        ud.body.rotation.x = c.atil ? 0.45 : 0;   // atılırken öne eğilir
       }
       // donmuş (bilmece / davul): mavi titreme
       if (c.donmus) { m.position.x += Math.sin(t * 40) * 0.02; }

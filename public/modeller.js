@@ -179,7 +179,7 @@ function eklem(parent, x, y, z) { const p = new THREE.Group(); p.position.set(x,
 export function hortlak(seed = 1) {
   const r = rnd(seed * 7 + 1);
   const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
-  const kefen = mat('#c9ccd2', { t: true, op: 0.88 }), golge = mat('#8a8f99', { t: true, op: 0.85 });
+  const kefen = mat('#aab2c8', { t: true, op: 0.9, e: '#3f5288', ei: 0.75 }), golge = mat('#6f7690', { t: true, op: 0.88, e: '#2a3560', ei: 0.6 });
   const c = cone(0.75, 2.0, null, 9, { mat: kefen }); c.position.y = 1.25; body.add(c);
   // yırtık etek
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const p = cone(0.16, 0.5, null, 4, { mat: golge }); p.position.set(Math.cos(a) * 0.62, 0.2, Math.sin(a) * 0.62); p.rotation.x = Math.PI; body.add(p); }
@@ -336,6 +336,28 @@ export function karakoncolos(seed = 1) {
     k.rotation.x = -0.35; kol.push(k);
   }
   root.userData = { body, bacak, kol, gozler, boy: 6.0, faz: r() * 6.28, tur: 'karakoncolos' };
+  return root;
+}
+
+// Yarasa: sürüyle uçar, ocağa dalar (ateşi söndürmeye çalışır)
+export function yarasa(seed = 1) {
+  const r = rnd(seed * 37 + 5);
+  const root = new THREE.Group(); const body = new THREE.Group(); root.add(body);
+  const kara = '#1b1820';
+  const g = sph(0.26, kara, 7, 5); g.scale.set(0.8, 0.8, 1.1); body.add(g);
+  const bas = sph(0.18, kara, 7, 5); bas.position.set(0, 0.12, 0.28); body.add(bas);
+  for (const x of [-0.09, 0.09]) body.add(at(cone(0.06, 0.18, kara, 4), x, 0.32, 0.26));
+  const gozler = [];
+  for (const x of [-0.07, 0.07]) { const gz = sph(0.045, null, 5, 4, { mat: GOZ('#ff4a3a', 3) }); gz.position.set(x, 0.15, 0.44); gz.castShadow = false; body.add(gz); gozler.push(gz); }
+  const kanatlar = [];
+  for (const s of [-1, 1]) {
+    const k = new THREE.Group(); k.position.set(s * 0.15, 0.05, 0);
+    const z = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 3), mat('#2b2530', { side: THREE.DoubleSide }));
+    z.rotation.set(0, 0, s * Math.PI / 2); z.scale.set(1, 1, 0.12); z.position.x = s * 0.5; z.castShadow = true; k.add(z);
+    body.add(k); kanatlar.push(k);
+  }
+  body.scale.setScalar(1.7);
+  root.userData = { body, bacak: [], kol: [], gozler, boy: 1.2, faz: r() * 6.28, tur: 'yarasa', kanatlar };
   return root;
 }
 

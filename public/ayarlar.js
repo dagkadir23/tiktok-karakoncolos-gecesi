@@ -20,15 +20,15 @@ window.KARA = {
   // 1'in altı: köy rahat savunur; 1'in üstü: canavarlar çite dayanır (hediyeler ve beğeniler fark yaratır).
   dalgalar: [
     { bolum: 'alacakaranlik', sure: 200, baski: 0.55, canavar: [['hortlak', 5, 0.5]] },
-    { bolum: null,            sure: 220, baski: 0.75, canavar: [['hortlak', 6, 0.5], ['kedi', 3, 0.3]] },
+    { bolum: null,            sure: 220, baski: 0.75, canavar: [['hortlak', 6, 0.5], ['kedi', 3, 0.3], ['yarasa', 3, 0.2]] },
     { bolum: 'geceyarisi',    sure: 300, baski: 0.45, canavar: [['hortlak', 4, 0.3], ['kedi', 3, 0.2]], boss: 'alkarisi' },
     { bolum: 'zemheri',       sure: 240, baski: 0.95, canavar: [['hortlak', 6, 0.5], ['gulyabani', 1, 0.1]], tipi: true },
-    { bolum: null,            sure: 240, baski: 1.05, canavar: [['kedi', 7, 0.6], ['gulyabani', 1, 0.15]], tipi: true },
+    { bolum: null,            sure: 240, baski: 1.05, canavar: [['kedi', 7, 0.6], ['gulyabani', 1, 0.15], ['yarasa', 4, 0.3]], tipi: true },
     { bolum: null,            sure: 330, baski: 0.5,  canavar: [['hortlak', 4, 0.3], ['gulyabani', 1, 0.1]], boss: 'tepegoz', tipi: true },
     { bolum: 'seher',         sure: 250, baski: 1.15, canavar: [['hortlak', 7, 0.5], ['kedi', 5, 0.4], ['gulyabani', 2, 0.15]], ikiYol: true },
-    { bolum: null,            sure: 260, baski: 1.25, canavar: [['hortlak', 8, 0.6], ['kedi', 5, 0.4], ['gulyabani', 2, 0.2]], ikiYol: true },
+    { bolum: null,            sure: 260, baski: 1.25, canavar: [['hortlak', 8, 0.6], ['kedi', 5, 0.4], ['gulyabani', 2, 0.2], ['yarasa', 5, 0.3]], ikiYol: true },
     { bolum: 'safak',         sure: 360, baski: 0.55, canavar: [['kedi', 6, 0.4], ['hortlak', 5, 0.3]], boss: 'karakoncolos' },
-    { bolum: null,            sure: 300, baski: 1.4,  canavar: [['hortlak', 8, 0.6], ['kedi', 6, 0.4], ['gulyabani', 3, 0.2]], son: true },
+    { bolum: null,            sure: 300, baski: 1.4,  canavar: [['hortlak', 8, 0.6], ['kedi', 6, 0.4], ['gulyabani', 3, 0.2], ['yarasa', 6, 0.4]], son: true },
   ],
   canavarMax: 34,             // aynı anda sahnede en fazla canavar
   dalgaCanavarMax: 48,        // bir dalgada en fazla canavar (kalabalıkta canlar artar)
@@ -38,7 +38,17 @@ window.KARA = {
     hortlak:   { ad: 'Hortlak',   can: 40,  hiz: 1.15, hasar: 4,  xp: 3 },
     kedi:      { ad: 'Kara kedi', can: 16,  hiz: 2.5,  hasar: 2,  xp: 2 },
     gulyabani: { ad: 'Gulyabani', can: 150, hiz: 0.7,  hasar: 9,  xp: 8 },
+    yarasa:    { ad: 'Yarasa',    can: 10,  hiz: 3.0,  hasar: 0,  xp: 2, atesHasar: 6 },   // çitin üstünden uçar, ocağa dalar
   },
+  // Canavar hamleleri (sn)
+  hamle: {
+    hortlak: { atilAralik: [6, 11], atilSure: 0.9, atilHiz: 3.2 },           // zikzak süzülür, ara ara atılır
+    gulyabani: { aralik: [7, 11], hasar: 14 },                               // durup çite kar topu fırlatır
+    alkarisi: { isinlan: 13, ciglik: 22, sersem: 3 },                         // yol değiştirir; çığlık bekçileri sersemletir
+    tepegoz: { tepin: 30, tepinHasar: 18 },                                   // yere tepinir, bütün çit sarsılır
+    karakoncolos: { sicra: 24, sicraMesafe: 6, yarasa: 36, yarasaAdet: 5 },   // ileri sıçrar, yarasa çağırır
+  },
+  davet: { serit: 3.4, ctaAralik: 70, ctaIlk: 25 },   // hoş geldin bandı süresi, "KATIL yaz" çağrısı aralığı
   // Boss canı = saniye × köyün tahmini hasarı (en az min). Yani boss ~saniye kadar dayanır; hediyeler kısaltır.
   bosslar: {
     alkarisi:     { ad: 'Al Karısı',    saniye: 110, min: 450,  hiz: 0.55, hasar: 16, xp: 80 },
