@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — kontrol + deneme paneli
+// Köyü Koru — kontrol + deneme paneli
 (() => {
 'use strict';
 const A = window.KARA;

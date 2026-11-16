@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — kodla üretilen telifsiz gece müziği, ortam sesleri ve efektler (özgün)
+// Köyü Koru — kodla üretilen telifsiz gece müziği, ortam sesleri ve efektler (özgün)
 // Gece: Hüseyni tadında yavaş kaval ezgisi + dem. Davul zurna: beğeni kademesinde coşkulu özgün halay motifi.
 // Şafak: Rast tadında aydınlık ezgi.
 const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);

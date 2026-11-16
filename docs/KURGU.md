@@ -1,4 +1,6 @@
-# Karakoncolos Gecesi — kurgu
+# Köyü Koru — kurgu
+
+Ekrandaki ad: **Köyü Koru · Sabaha kadar dayan** (kod adı Karakoncolos Gecesi; Karakoncolos son boss olarak kalır).
 
 Zemheri gecesi. Anadolu'da karlı bir dağ köyü, ormandan folklor canavarları iniyor.
 İzleyicilerin hepsi aynı tarafta: köyü **şafağa kadar** korurlar. Takım yok, rakip yok, düşman canavarlar.

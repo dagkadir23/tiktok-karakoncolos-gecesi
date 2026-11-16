@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — oyun ayarları
+// Köyü Koru — oyun ayarları
 // Sayıları buradan değiştirebilirsin; oyun penceresini yenilemen yeterli (gece kayıttan devam eder).
 window.KARA = {
   katilKelimeleri: ['katıl', 'katil', 'katılıyorum', 'join'],

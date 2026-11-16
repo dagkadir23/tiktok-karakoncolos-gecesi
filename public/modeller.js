@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — koddan üretilen düşük poligonlu 3D modeller
+// Köyü Koru — koddan üretilen düşük poligonlu 3D modeller
 import * as THREE from './vendor/three.module.min.js';
 
 // ---------- Malzeme ve yardımcılar ----------

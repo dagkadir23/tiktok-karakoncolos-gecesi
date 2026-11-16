@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — 3D sahne (Three.js)
+// Köyü Koru — 3D sahne (Three.js)
 // Kamera köyün arkasında, yarı kuşbakışı. Orman ekranın üstünde, çit y≈965, köy ve ocak yorum alanının altında.
 import * as THREE from './vendor/three.module.min.js';
 import * as M from './modeller.js';

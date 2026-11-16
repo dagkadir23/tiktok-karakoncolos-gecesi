@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — oyun mantığı ve ekran katmanı (HUD)
+// Köyü Koru — oyun mantığı ve ekran katmanı (HUD)
 import { Sahne, YOL_X, CIT_Z, DOGMA_Z } from './sahne.js';
 import { Ses } from './ses.js';
 
@@ -1125,9 +1125,9 @@ function lobi() {
   if (G.durum !== 'toplanma' || V.bolum) return;
   const x = 60, w = W - 120, y = 468, h = 560;
   panel(x, y, w, h, 26, 'rgba(8,11,19,.86)');
-  yaz('KARAKONCOLOS', W / 2, y + 92, 74, C.krem, 700, 'center', SERIF);
-  yaz('GECESİ', W / 2, y + 150, 46, C.ates, 700, 'center', SERIF);
-  yaz('Köyü şafağa kadar koru. Herkes aynı tarafta.', W / 2, y + 200, 26, C.soluk, 600, 'center');
+  yaz('KÖYÜ KORU', W / 2, y + 100, 88, C.krem, 700, 'center', SERIF);
+  yaz('Sabaha kadar dayan', W / 2, y + 152, 40, C.ates, 700, 'center', SERIF);
+  yaz('Canavarlar geliyor. Herkes aynı tarafta.', W / 2, y + 200, 26, C.soluk, 600, 'center');
   const satir = [
     ['KATIL', 'yaz, çitte nöbete gir'], ['Yorum', 'güçlü atış · bilmeceye cevap'], ['Beğeni', 'ocağa odun · ateş harlansın'], ['Hediye', 'köye yardım: ok, tuz, köpek, pehlivan'],
   ];

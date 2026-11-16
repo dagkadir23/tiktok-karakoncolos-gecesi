@@ -1,4 +1,4 @@
-// Karakoncolos Gecesi — yerel köprü sunucusu
+// Köyü Koru — yerel köprü sunucusu
 // TikTok LIVE olaylarını (yorum, beğeni, hediye, takip, paylaşım) okur,
 // sadeleştirip WebSocket ile oyun ekranına ve kontrol paneline iletir.
 import http from 'node:http';
@@ -248,7 +248,7 @@ async function connectTikTok() {
 }
 
 server.listen(PORT, () => {
-  log(`Karakoncolos Gecesi sunucusu hazır`);
+  log(`Köyü Koru sunucusu hazır`);
   log(`  Oyun   : http://localhost:${PORT}/`);
   log(`  Kontrol     : http://localhost:${PORT}/panel`);
 });
