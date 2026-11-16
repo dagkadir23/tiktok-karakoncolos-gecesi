@@ -55,6 +55,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify(list.reverse()));
   }
+  if (url.pathname.startsWith('/ozetler/')) {
+    const dosya = path.basename(decodeURIComponent(url.pathname.slice(9)));
+    return fs.readFile(path.join(DATA_DIR, 'ozetler', dosya), (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(data); });
+  }
   let rel = ROUTES[url.pathname] || url.pathname.replace(/^\/+/, '');
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
@@ -110,6 +114,15 @@ wss.on('connection', (ws) => {
       broadcast({ type: 'control', action: 'yeniGece' });
     } else if (m.type === 'oyunDurum') {
       broadcast(m);
+    } else if (m.type === 'ozetPng' && typeof m.veri === 'string' && m.veri.startsWith('data:image/png;base64,')) {
+      // Gecenin özeti: paylaşmak için dikey PNG (data/ozetler)
+      try {
+        const klasor = path.join(DATA_DIR, 'ozetler'); fs.mkdirSync(klasor, { recursive: true });
+        const ad = `${String(m.gun || '').replace(/[^0-9-]/g, '') || 'gece'}_gece${Number(m.gece) || 0}${m.dustu ? '_dustu' : ''}_${Date.now().toString(36)}.png`;
+        fs.writeFileSync(path.join(klasor, ad), Buffer.from(m.veri.slice(22), 'base64'));
+        log(`[özet] data/ozetler/${ad} kaydedildi`);
+        broadcast({ type: 'ozetKaydedildi', ad });
+      } catch (e) { log('[özet hatası] ' + e.message); }
     } else if (m.type === 'geceOzet' && m.data) {
       try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.appendFileSync(STAT_FILE, JSON.stringify(m.data) + '\n'); log(`[istatistik] gece ${m.data.gece} kaydedildi`); } catch (e) { log('[istatistik hatası] ' + e.message); }
     }

@@ -45,6 +45,9 @@ const MERMI = (() => {
     ok: tur('#ffc070', '#ff8a30', 1.5, 1.9),
     muhtar: tur('#fff4b0', '#ffd040', 1.7, 1.7),
     begeni: tur('#ffd890', '#ff6a20', 1.2, 1.15),
+    tas: tur('#ffe2b0', '#ffb050', 1.0, 0.9),
+    mizrak: tur('#e8f2ff', '#8fc8ff', 1.4, 1.5),
+    dev: tur('#ffd070', '#ff4a20', 2.0, 2.2),
     kartopu: { top: new THREE.MeshStandardMaterial({ color: '#eef4ff', roughness: 0.8, flatShading: true }) },
   };
 })();
@@ -192,7 +195,9 @@ export class Sahne {
   // Bekçi yuvaları: yürüme yolunda bir sıra + arkada iki sıra. Kameraya sırtları dönük, ormana bakarlar.
   bekciKur() {
     this.slots = [];
-    const ekle = (x, y, z, sira) => { const k = M.koylu(this.slots.length + 3, this.slots.length % 3 === 1); k.position.set(x, y, z); k.rotation.y = Math.PI; k.visible = false; this.scene.add(k); this.slots.push({ obj: k, oyuncu: null, sira, x, y, z }); };
+    const ekle = (x, y, z, sira) => { const k = M.koylu(this.slots.length + 3, this.slots.length % 3 === 1); k.position.set(x, y, z); k.rotation.y = Math.PI; k.visible = false; this.scene.add(k);
+      const ud = k.userData; ud.palto.material = ud.palto.material.clone(); ud.yelek.material = ud.yelek.material.clone(); ud.paltoVars = ud.palto.material.color.getHex(); ud.yelekVars = ud.yelek.material.color.getHex();
+      this.slots.push({ obj: k, oyuncu: null, sira, x, y, z }); };
     for (let i = 0; i < 20; i++) ekle(-6.65 + i * 0.7, 1.37, 0.75, 0);
     for (let i = 0; i < 21; i++) ekle(-7.0 + i * 0.7, 0, 2.15, 1);
     for (let i = 0; i < 20; i++) ekle(-6.65 + i * 0.7, 0, 3.45, 2);
@@ -236,6 +241,13 @@ export class Sahne {
       if (s) { s.oyuncu = a.id; yerlesik.add(a.id); }
     }
     for (const s of this.slots) s.obj.visible = !!s.oyuncu;
+    // seçilen palto rengi
+    const renk = new Map(list.filter(a => a.palto).map(a => [a.id, a.palto]));
+    for (const s of this.slots) {
+      const ud = s.obj.userData, r = s.oyuncu && renk.get(s.oyuncu);
+      if (r) { ud.yelek.material.color.set(r); ud.palto.material.color.set(r).multiplyScalar(0.55); }
+      else { ud.yelek.material.color.setHex(ud.yelekVars); ud.palto.material.color.setHex(ud.paltoVars); }
+    }
   }
   slotOf(id) { return this.slots.find(s => s.oyuncu === id); }
   slotPos(id) { const s = this.slotOf(id); return s ? new THREE.Vector3(s.x, s.y + 1.6, s.z) : null; }
@@ -317,13 +329,15 @@ export class Sahne {
     if (buyuk) this.sarsinti = Math.max(this.sarsinti, 0.9);
   }
   // Atış: bekci (otomatik), yorum (büyük altın ok), ok (hediye: dev ateş oku). Uçuş süresini döndürür.
-  atis(bas, hedefId, tur = 'bekci') {
+  atis(bas, hedefId, tur = 'bekci', buyuk = 1) {
     const hp = this.canavarPos(hedefId); if (!bas || !hp) return 0;
     const T = MERMI[tur] || MERMI.bekci;
     const m = new THREE.Group();
-    m.add(new THREE.Mesh(MERMI.sap, MERMI.sapMat), new THREE.Mesh(MERMI.uc, T.uc), new THREE.Mesh(MERMI.iz, T.iz));
-    const isik = new THREE.Sprite(T.isik); isik.scale.setScalar(T.isikBoy); isik.position.z = 0.6; m.add(isik);
-    m.scale.setScalar(T.olcek);
+    if (tur === 'tas') { const k = new THREE.Mesh(MERMI.top, T.uc); k.scale.setScalar(0.45); m.add(k, new THREE.Mesh(MERMI.iz, T.iz)); }   // sapan taşı
+    else m.add(new THREE.Mesh(MERMI.sap, MERMI.sapMat), new THREE.Mesh(MERMI.uc, T.uc), new THREE.Mesh(MERMI.iz, T.iz));
+    const isik = new THREE.Sprite(T.isik); isik.scale.setScalar(T.isikBoy); isik.position.z = tur === 'tas' ? 0 : 0.6; m.add(isik);
+    m.scale.setScalar(T.olcek * buyuk);
+    if (tur === 'mizrak') m.scale.z *= 1.8;   // uzun mızrak
     m.position.copy(bas); this.scene.add(m);
     const mesafe = bas.distanceTo(hp);
     const sure = clamp(mesafe / (tur === 'ok' ? 30 : 24), 0.45, 1.5);
@@ -469,7 +483,7 @@ export class Sahne {
       if (b.hedefId != null) { const hp = this.canavarPos(b.hedefId); if (hp) b.son.copy(hp); }
       const once = b.m.position.clone();
       b.m.position.lerpVectors(b.bas, b.son, k); b.m.position.y += Math.sin(k * Math.PI) * b.tepe;
-      if (b.tur === 'bekci' || b.tur === 'yorum' || b.tur === 'ok' || b.tur === 'muhtar' || b.tur === 'begeni') {
+      if (['bekci', 'yorum', 'ok', 'muhtar', 'begeni', 'tas', 'mizrak', 'dev'].includes(b.tur)) {
         b.m.lookAt(once.lerp(b.m.position, 2));
         if (b.tur === 'ok' && Math.random() < 0.7) this.parcacik(TEX.ates, b.m.position.clone(), { boy: 0.9, v: new THREE.Vector3((Math.random() - 0.5), 0.6, 0), life: 0.35, buyu: 0.6, parlak: true, op: 0.9 });
       }
@@ -479,7 +493,7 @@ export class Sahne {
         if (b.tur === 'kaya') { this.duman(b.son, 12, 3, 0x9a9ca6); this.toz(b.son, 14); this.sarsinti = Math.max(this.sarsinti, 0.8); if (this.onKaya) this.onKaya(b.bolum); }
         else if (b.tur === 'kartopu') { this.toz(b.son, 16); this.sarsinti = Math.max(this.sarsinti, 0.35); if (this.onFirlat) this.onFirlat(b.bolum); }
         else {
-          const buyuk = b.tur === 'ok' ? 2.2 : b.tur === 'yorum' ? 1.5 : 1;
+          const buyuk = b.tur === 'ok' || b.tur === 'dev' ? 2.2 : b.tur === 'yorum' || b.tur === 'mizrak' ? 1.5 : 1;
           this.kivilcim(b.son, Math.round(6 * buyuk), b.tur === 'yorum' ? 0xfff1c0 : 0xffb060, 3 + buyuk * 2);
           this.parcacik(TEX.isik, b.son.clone(), { boy: 1.2 * buyuk, v: new THREE.Vector3(0, 0, 0), life: 0.22, buyu: 1.2, parlak: true, op: 0.9, renk: b.tur === 'yorum' ? 0xfff1c0 : 0xffa050 });
         }

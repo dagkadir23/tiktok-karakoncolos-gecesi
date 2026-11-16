@@ -30,6 +30,7 @@ function connect() {
     }
     else if (d.type === 'oyunDurum' && d.oyun === 'karakoncolos') show(d);
     else if (d.type === 'viewers') $('#gViewers').textContent = d.count;
+    else if (d.type === 'ozetKaydedildi') log(`<span class="tag">özet</span>Gecenin özeti kaydedildi: <a href="/ozetler/${encodeURIComponent(d.ad)}" target="_blank">${esc(d.ad)}</a> (data/ozetler klasörü)`);
     else if (d.type === 'lag') { const s = (ms) => (ms / 1000).toFixed(1).replace('.', ','); $('#gLag').textContent = `ort. ${s(d.avg)} sn · en çok ${s(d.max)} sn`; }
   };
 }

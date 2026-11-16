@@ -4,7 +4,7 @@ window.KARA = {
   katilKelimeleri: ['katıl', 'katil', 'katılıyorum', 'join'],
 
   // ================= GECE AKIŞI =================
-  toplanmaSure: 120,          // ilk kişi katılınca geri sayım (sn)
+  toplanmaSure: 75,           // ilk kişi katılınca geri sayım (sn); kimse katılmazsa otomatik.lobiMax sonra başlar
   molaSure: 55,               // dalgalar arası hazırlık (sn)
   safakSure: 110,             // şafak töreni + gece defteri (sn)
   // Bölümler (sinematik kart + anlatıcı)
@@ -113,6 +113,14 @@ window.KARA = {
     { ad: 'Pehlivan', xp: 800 },
     { ad: 'Kethüda', xp: 1500 },
   ],
+  // Rütbe silahları (Köylü, Bekçi, Avcı, Yiğit, Pehlivan, Kethüda) ve vuruş çarpanı
+  rutbeSilah: ['tas', 'tas', 'bekci', 'mizrak', 'dev', 'dev'],
+  rutbeHasar: [1, 1.05, 1.12, 1.2, 1.3, 1.4],
+  // Yorumda "renk mavi" → bekçinin paltosu boyanır (kalıcı)
+  renkler: { kirmizi: '#b5362c', mavi: '#2f62a8', lacivert: '#22386e', yesil: '#3f8a3c', sari: '#d1a52c', turuncu: '#d0661c', mor: '#71408a', pembe: '#c45c82', siyah: '#2a272e', beyaz: '#dcd8cc', kahverengi: '#6e4a2c', gri: '#7d7f86', bordo: '#7a1f2a', turkuaz: '#2a9a9a' },
+  // Otomatik etkinlikler
+  otomatik: { lobiMax: 90, cagriHerDalga: 2, cagriGecikme: 40, cagriSure: 60, sandikMola: 36, sandikSure: 15, sandikXp: 60,
+    sandikKelimeler: ['sandık', 'altın', 'hazine', 'fener', 'kalkan', 'nazar', 'meşale', 'kalpak'] },
   muhtarMinXp: 400,           // gecenin 1.'si bu puanı geçince Muhtar olur
   heyetMinXp: 250,            // 2. ve 3. sıra: İhtiyar Heyeti
 

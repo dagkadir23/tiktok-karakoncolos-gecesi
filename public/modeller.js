@@ -32,8 +32,9 @@ export function koylu(seed = 1, kadin = false) {
   // bacaklar
   for (const x of [-0.11, 0.11]) body.add(at(cyl(0.08, 0.07, 0.75, '#2b2724', 6), x, 0.38, 0));
   // gövde: kalın palto + yelek
-  body.add(at(cyl(0.24, 0.3, 0.8, kadin ? SAL[(r() * SAL.length) | 0] : '#4a3f35', 8), 0, 1.1, 0));
-  body.add(at(cyl(0.255, 0.285, 0.45, yelek, 8), 0, 1.22, 0));
+  const palto = at(cyl(0.24, 0.3, 0.8, kadin ? SAL[(r() * SAL.length) | 0] : '#4a3f35', 8), 0, 1.1, 0); body.add(palto);
+  const yelekM = at(cyl(0.255, 0.285, 0.45, yelek, 8), 0, 1.22, 0); body.add(yelekM);
+  root.userData.palto = palto; root.userData.yelek = yelekM;
   body.add(at(cyl(0.262, 0.262, 0.08, '#c9a24a', 8), 0, 0.98, 0));            // kuşak
   // kollar (sağ kol fırlatır)
   const kolSag = new THREE.Group(); kolSag.position.set(0.3, 1.42, 0);
@@ -62,7 +63,7 @@ export function koylu(seed = 1, kadin = false) {
     alet.add(at(cyl(0.02, 0.02, 0.25, '#6b4a2c', 4), 0, 0.12, 0));
     alet.add(at(box(0.16, 0.03, 0.03, '#6b4a2c'), 0, 0.25, 0));
   }
-  root.userData = { ...root.userData, body, kolSag, kolSol, bas, faz: r() * 6.28, atis: 0 };
+  root.userData = { ...root.userData, body, kolSag, kolSol, bas, faz: r() * 6.28, atis: 0, palto, yelek: yelekM };
   return root;
 }
 
